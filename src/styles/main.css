@@ -1,0 +1,204 @@
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/playfair-display/600.css';
+@import '@fontsource/playfair-display/700.css';
+@import 'leaflet/dist/leaflet.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #f8f7f4;
+    color: #0f172a;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom Leaflet Markers */
+.map-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  font-weight: 700;
+  font-size: 12px;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 42, 68, 0.35);
+  transition: transform 0.15s ease;
+}
+.map-pin:hover {
+  transform: scale(1.12);
+}
+
+@keyframes pinPulse {
+  0% { box-shadow: 0 0 0 0 rgba(217, 93, 57, 0.7); }
+  70% { box-shadow: 0 0 0 14px rgba(217, 93, 57, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(217, 93, 57, 0); }
+}
+.map-pin-pulse {
+  animation: pinPulse 1.4s ease-out 2;
+}
+
+.transit-badge-wrapper {
+  background: transparent !important;
+  border: none !important;
+  overflow: visible !important;
+  pointer-events: none;
+}
+
+.transit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0f172a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  pointer-events: none;
+}
+
+.card-overlap-hard {
+  background: repeating-linear-gradient(
+    -45deg,
+    #dc2626,
+    #dc2626 4px,
+    #ef4444 4px,
+    #ef4444 8px
+  );
+}
+
+.card-overlap-soft {
+  background: repeating-linear-gradient(
+    -45deg,
+    #ea580c,
+    #ea580c 4px,
+    #f97316 4px,
+    #f97316 8px
+  );
+}
+
+.sea-label-badge {
+  background: rgba(15, 42, 68, 0.92);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 9999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.25);
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 12px;
+  font-family: 'Inter', sans-serif;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+}
+.leaflet-popup-content {
+  margin: 12px 14px;
+}
+
+/* Subtle offline grid background behind map tiles if uncached offline */
+.leaflet-container {
+  background-color: #e8eef3 !important;
+  background-image:
+    linear-gradient(to right, rgba(15, 42, 68, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 42, 68, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Calendar Overlap Red Striped Overlay */
+.overlap-stripe {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(220, 38, 38, 0.22),
+    rgba(220, 38, 38, 0.22) 6px,
+    rgba(254, 226, 226, 0.45) 6px,
+    rgba(254, 226, 226, 0.45) 12px
+  );
+  border: 1.5px solid #dc2626;
+}
+
+/* Clickable Location Link inside Tips */
+.tip-loc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #0f2a44;
+  font-weight: 600;
+  border-bottom: 1.5px dotted #d95d39;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+  padding: 1px 3px;
+  border-radius: 4px;
+}
+.tip-loc-btn:hover,
+.tip-loc-btn:active {
+  color: #d95d39;
+  background-color: #fdf0ec;
+}
+
+/* Mobile bottom nav safe-area support */
+.mobile-bottom-nav {
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
+}
+
+/* Toast notification */
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+.toast-anim {
+  animation: toastIn 0.2s ease-out forwards;
+}
+
+/* Print Styles */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #print-area,
+  #print-area * {
+    visibility: visible;
+  }
+  #print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    box-shadow: none !important;
+    border: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  #print-modal-body {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
