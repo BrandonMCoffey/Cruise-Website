@@ -1,0 +1,2849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MSC Sinfonia · Mediterranean Cruise Guide · Dec 10–17, 2026</title>
+
+  <!-- Google Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Playfair Display', 'Georgia', 'serif'],
+          },
+          colors: {
+            alabaster: '#f8f7f4',
+            navy: {
+              DEFAULT: '#0f2a44',
+              dark: '#091b2e',
+              light: '#1d4368',
+            },
+            terracotta: {
+              DEFAULT: '#d95d39',
+              dark: '#b84828',
+              soft: '#fdf0ec',
+            },
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    body {
+      background-color: #f8f7f4;
+      color: #0f172a;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Custom Leaflet Markers */
+    .map-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      font-weight: 700;
+      font-size: 12px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(15, 42, 68, 0.35);
+      transition: transform 0.15s ease;
+    }
+    .map-pin:hover { transform: scale(1.12); }
+
+    @keyframes pinPulse {
+      0% { box-shadow: 0 0 0 0 rgba(217, 93, 57, 0.7); }
+      70% { box-shadow: 0 0 0 14px rgba(217, 93, 57, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(217, 93, 57, 0); }
+    }
+    .map-pin-pulse {
+      animation: pinPulse 1.4s ease-out 2;
+    }
+
+    .transit-badge-wrapper {
+      background: transparent !important;
+      border: none !important;
+      overflow: visible !important;
+      pointer-events: none;
+    }
+
+    .transit-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #0f172a;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      pointer-events: none;
+    }
+
+    .card-overlap-hard {
+      background: repeating-linear-gradient(
+        -45deg,
+        #dc2626,
+        #dc2626 4px,
+        #ef4444 4px,
+        #ef4444 8px
+      );
+    }
+
+    .card-overlap-soft {
+      background: repeating-linear-gradient(
+        -45deg,
+        #ea580c,
+        #ea580c 4px,
+        #f97316 4px,
+        #f97316 8px
+      );
+    }
+
+    .sea-label-badge {
+      background: rgba(15, 42, 68, 0.9);
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.4);
+      border-radius: 9999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.25);
+    }
+
+    .leaflet-popup-content-wrapper {
+      border-radius: 12px;
+      font-family: 'Inter', sans-serif;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+    }
+    .leaflet-popup-content { margin: 12px 14px; }
+
+    /* Calendar Overlap Red Striped Overlay */
+    .overlap-stripe {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(220, 38, 38, 0.22),
+        rgba(220, 38, 38, 0.22) 6px,
+        rgba(254, 226, 226, 0.45) 6px,
+        rgba(254, 226, 226, 0.45) 12px
+      );
+      border: 1.5px solid #dc2626;
+    }
+
+    /* Clickable Location Link inside Tips */
+    .tip-loc-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      color: #0f2a44;
+      font-weight: 600;
+      border-bottom: 1.5px dotted #d95d39;
+      cursor: pointer;
+      transition: color 0.15s ease, background-color 0.15s ease;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+    .tip-loc-btn:hover {
+      color: #d95d39;
+      background-color: #fdf0ec;
+    }
+
+    /* Print Styles */
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: none !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      #print-modal-body {
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-navy text-white flex items-center justify-center shrink-0 font-serif font-bold text-lg">
+          M
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-serif text-base sm:text-lg font-bold text-navy truncate">
+            MSC Sinfonia · Western Mediterranean
+          </h1>
+          <p class="text-xs text-slate-500 truncate">Dec 10–17, 2026 · Civitavecchia Roundtrip · Solo Female &amp; English Guide</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 sm:gap-5 shrink-0">
+        <div class="text-right hidden sm:block">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Est. Trip Total</div>
+          <div id="header-budget" class="text-sm font-bold text-navy">€0 · 0 stops</div>
+        </div>
+        <button onclick="openPrintModal()" class="px-3.5 py-2 rounded-lg bg-navy hover:bg-navy-dark text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          <span>Print / Full Plan</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- DAY STRIP & TOTAL TRIP TAB -->
+    <nav class="bg-alabaster border-t border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6">
+        <div id="nav-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar py-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- MAIN 2-COLUMN WORKSPACE -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN (45% = 5 cols): MAP + CALENDAR TIMELINE + COMPACT SCORECARD -->
+      <aside class="lg:col-span-5 space-y-5 lg:sticky lg:top-[122px]">
+
+        <!-- 1. INTERACTIVE LEAFLET MAP -->
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+          <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h2 id="map-heading" class="text-sm font-bold text-navy truncate">Port Navigation Map</h2>
+              <p id="map-subheading" class="text-xs text-slate-500 truncate">Scroll to zoom · Real-time route arrows</p>
+            </div>
+            <button onclick="resetMapView()" class="text-xs font-semibold text-navy hover:text-terracotta transition shrink-0">
+              Recenter
+            </button>
+          </div>
+
+          <div id="map-wrapper" class="relative w-full h-[330px] sm:h-[350px]">
+            <div id="map" class="w-full h-full z-10"></div>
+
+            <!-- Map Style Switcher -->
+            <div class="absolute top-3 right-3 z-[400] bg-white/95 backdrop-blur-sm rounded-lg shadow-md border border-slate-200 p-1 flex items-center gap-0.5 text-[11px] font-semibold">
+              <button id="tile-btn-street" onclick="setTileLayer('street')" class="px-2.5 py-1 rounded-md transition">Street</button>
+              <button id="tile-btn-light" onclick="setTileLayer('light')" class="px-2.5 py-1 rounded-md transition">Clean Light</button>
+              <button id="tile-btn-sat" onclick="setTileLayer('sat')" class="px-2.5 py-1 rounded-md transition">Satellite</button>
+            </div>
+          </div>
+
+          <!-- Minimal Map Legend -->
+          <div class="px-4 py-2 bg-alabaster border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+            <div class="flex items-center gap-3">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-navy inline-block"></span> Port</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-terracotta inline-block"></span> Selected</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block"></span> Available</span>
+            </div>
+            <span id="map-zoom-hint">Esri Maps</span>
+          </div>
+        </div>
+
+        <!-- 2. CALENDAR-STYLE FULL DAY TIMELINE (Port Days Only) -->
+        <div id="timeline-card" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-navy">Day Planner Calendar</h3>
+              <p id="timeline-subtitle" class="text-xs text-slate-500">Proportional time blocks</p>
+            </div>
+            <!-- Auto Recommended Order Toggle -->
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <span class="text-xs font-medium text-slate-600">Auto Recommended</span>
+              <div class="relative inline-block w-9 align-middle">
+                <input type="checkbox" id="recommended-toggle" onchange="toggleRecommendedOrder()" class="sr-only peer" />
+                <div class="w-9 h-5 bg-slate-200 rounded-full peer peer-checked:bg-navy transition-colors"></div>
+                <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4"></div>
+              </div>
+            </label>
+          </div>
+
+          <!-- Conflict / Overlap Banner -->
+          <div id="timeline-warning" class="hidden px-4 py-2.5 bg-red-50 border-b border-red-200 text-xs text-red-900 space-y-1.5">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Proportional Vertical Calendar Grid -->
+          <div id="timeline-body" class="p-3 max-h-[420px] overflow-y-auto bg-white">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- 3. COMPACT PORT SCORECARD (Port Days Only) -->
+        <div id="scorecard-card" class="hidden bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-navy">Port Scorecard</h3>
+            <span id="score-price-text" class="text-xs font-semibold text-slate-600">Price: €€</span>
+          </div>
+          <div class="grid grid-cols-2 gap-x-5 gap-y-3 text-xs">
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-500">Solo Female Safety</span>
+                <span id="score-safety" class="font-semibold text-navy">4.0/5</span>
+              </div>
+              <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div id="bar-safety" class="h-full bg-navy rounded-full"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-500">English Ease</span>
+                <span id="score-english" class="font-semibold text-navy">4.0/5</span>
+              </div>
+              <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div id="bar-english" class="h-full bg-terracotta rounded-full"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-500">Port Transit Ease</span>
+                <span id="score-transit" class="font-semibold text-navy">4.0/5</span>
+              </div>
+              <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div id="bar-transit" class="h-full bg-emerald-600 rounded-full"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-500">Day Est. Cost</span>
+                <span id="score-day-cost" class="font-semibold text-navy">€0</span>
+              </div>
+              <div class="text-[11px] text-slate-400 truncate" id="score-transit-note">Port to city</div>
+            </div>
+          </div>
+        </div>
+
+      </aside>
+
+      <!-- RIGHT COLUMN (55% = 7 cols): DYNAMIC CONTENT -->
+      <section class="lg:col-span-7 space-y-5">
+        <div id="right-content">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- STOP DETAIL MODAL -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target===this) closeDetailModal()">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+      <div id="detail-modal-content" class="overflow-y-auto">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN PHOTO LIGHTBOX OVERLAY -->
+  <div id="photo-lightbox" class="hidden fixed inset-0 z-[9999] bg-slate-950/92 backdrop-blur-sm flex flex-col items-center justify-center p-4" onclick="if(event.target===this) closePhotoLightbox()">
+    <button onclick="closePhotoLightbox()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-lg flex items-center justify-center transition" title="Close (Esc)">✕</button>
+    <button onclick="stepLightboxPhoto(-1)" class="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-2xl flex items-center justify-center transition" title="Previous (←)">‹</button>
+    <button onclick="stepLightboxPhoto(1)" class="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-2xl flex items-center justify-center transition" title="Next (→)">›</button>
+    <img id="lightbox-img" alt="" onerror="handleImgError(this)" class="max-w-[92vw] max-h-[82vh] w-auto h-auto object-contain rounded-lg shadow-2xl select-none" />
+    <div class="mt-3 flex items-center gap-3 text-white/90 text-xs sm:text-sm font-medium bg-slate-900/75 px-4 py-1.5 rounded-full border border-white/10">
+      <span id="lightbox-caption" class="truncate max-w-[65vw]"></span>
+      <span class="text-white/40">·</span>
+      <span id="lightbox-counter" class="font-semibold text-white shrink-0">1 / 1</span>
+    </div>
+  </div>
+
+  <!-- TRANSIT & SAFETY GUIDE MODAL -->
+  <div id="transit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target===this) closeTransitModal()">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+      <div id="transit-modal-content" class="overflow-y-auto">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINT / FULL PLAN MODAL -->
+  <div id="print-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target===this) closePrintModal()">
+    <div id="print-area" class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+      <div class="px-6 py-4 bg-navy text-white flex items-center justify-between">
+        <div>
+          <h2 class="font-serif text-xl font-bold">MSC Sinfonia · Custom Cruise Itinerary</h2>
+          <p class="text-xs text-slate-200">Dec 10–17, 2026 · Civitavecchia Roundtrip</p>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <button onclick="window.print()" class="px-3.5 py-1.5 rounded-lg bg-terracotta hover:bg-terracotta-dark text-white text-xs font-semibold transition">
+            Print / Save PDF
+          </button>
+          <button onclick="closePrintModal()" class="px-2.5 py-1.5 rounded-lg bg-navy-light hover:bg-navy-dark text-white text-xs font-semibold transition">
+            Close
+          </button>
+        </div>
+      </div>
+      <div id="print-modal-body" class="p-6 overflow-y-auto space-y-6 text-sm">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SAFE IMAGE ERROR HANDLER & WIKIMEDIA COMMONS DYNAMIC PHOTO FETCHER
+    // =========================================================================
+    function makeArchFallbackSvg(label) {
+      const safe = encodeURIComponent((label || 'Mediterranean').slice(0, 26));
+      return `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%25" stop-color="%230f2a44"/><stop offset="100%25" stop-color="%232b5075"/></linearGradient></defs><rect width="600" height="360" fill="url(%23g)"/><path d="M0 290 Q150 250 300 285 T600 275 L600 360 L0 360 Z" fill="%23d95d39" opacity="0.28"/><text x="50%25" y="50%25" fill="%23ffffff" font-family="Georgia,serif" font-size="22" text-anchor="middle" opacity="0.92">${safe}</text></svg>`;
+    }
+
+    // Global safe error handler — zero inline quote escaping issues!
+    window.handleImgError = function(imgEl) {
+      if (!imgEl || imgEl.dataset.fallbackApplied === '1') return;
+      imgEl.dataset.fallbackApplied = '1';
+      imgEl.src = makeArchFallbackSvg(imgEl.alt || 'Mediterranean');
+    };
+
+    const wikiPhotoCache = {};
+    const wikiFetchInFlight = {};
+
+    async function fetchWikiPhotosForStop(stop) {
+      if (wikiPhotoCache[stop.id]) return wikiPhotoCache[stop.id];
+      if (wikiFetchInFlight[stop.id]) return wikiFetchInFlight[stop.id];
+
+      const promise = (async () => {
+        try {
+          const q = encodeURIComponent(stop.wikiSearch || stop.name);
+          const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=10&gsrsearch=${q}&prop=imageinfo&iiprop=url|mime&iiurlwidth=800&format=json&origin=*`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('Wiki API error');
+          const data = await res.json();
+          const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
+          const badWords = /map|logo|icon|flag|coat|plan|diagram|stamp|locator|blason|escudo|signature/i;
+
+          const urls = [];
+          for (const p of pages) {
+            const title = p.title || '';
+            const info = p.imageinfo && p.imageinfo[0];
+            if (!info) continue;
+            const mime = info.mime || '';
+            if (mime !== 'image/jpeg' && mime !== 'image/png') continue;
+            if (badWords.test(title)) continue;
+            const imgUrl = info.thumburl || info.url;
+            if (imgUrl && !urls.includes(imgUrl)) urls.push(imgUrl);
+            if (urls.length >= 6) break;
+          }
+
+          const finalList = urls.length > 0 ? urls : [stop.fallbackImg];
+          wikiPhotoCache[stop.id] = finalList;
+          return finalList;
+        } catch (err) {
+          wikiPhotoCache[stop.id] = [stop.fallbackImg];
+          return wikiPhotoCache[stop.id];
+        } finally {
+          delete wikiFetchInFlight[stop.id];
+        }
+      })();
+
+      wikiFetchInFlight[stop.id] = promise;
+      return promise;
+    }
+
+    function hydrateDayPhotos(day) {
+      if (!day || !day.isPort) return;
+      day.stops.forEach(stop => {
+        if (wikiPhotoCache[stop.id]) return;
+        fetchWikiPhotosForStop(stop).then(photos => {
+          const img = document.getElementById(`card-img-${stop.id}`);
+          const badge = document.getElementById(`card-photo-count-${stop.id}`);
+          if (img && photos[0]) {
+            img.dataset.fallbackApplied = '0';
+            img.src = photos[0];
+          }
+          if (badge && photos.length > 1) {
+            badge.textContent = `📷 ${photos.length} photos`;
+            badge.classList.remove('hidden');
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 2. COMPLETE 8-DAY CRUISE DATA (DEC 10–17, 2026)
+    // =========================================================================
+    const TRANSIT_ICONS = {
+      walk: '🚶',
+      metro: '🚇',
+      bus: '🚌',
+      train: '🚆',
+      taxi: '🚕',
+      shuttle: '🚐'
+    };
+
+    const STOP_RATINGS = {
+      'val-market': { stars: '4.7', count: '48k' },
+      'val-lonja': { stars: '4.7', count: '24k' },
+      'val-cathedral': { stars: '4.6', count: '31k' },
+      'val-arts': { stars: '4.8', count: '92k' },
+      'val-viator': { stars: '4.9', count: '1.1k' },
+      'bcn-mass-eng': { stars: '4.8', count: '1.4k' },
+      'bcn-tapas': { stars: '4.6', count: '3.2k' },
+      'bcn-sf-tour': { stars: '4.9', count: '215k' },
+      'bcn-gothic': { stars: '4.7', count: '64k' },
+      'bcn-parkguell': { stars: '4.6', count: '162k' },
+      'mrs-basilica': { stars: '4.8', count: '39k' },
+      'mrs-vieuxport': { stars: '4.5', count: '44k' },
+      'mrs-mucem': { stars: '4.6', count: '28k' },
+      'mrs-panier': { stars: '4.8', count: '890' },
+      'mrs-shorex': { stars: '4.7', count: '640' },
+      'goa-garibaldi': { stars: '4.7', count: '15k' },
+      'goa-food': { stars: '4.9', count: '1.3k' },
+      'goa-aquarium': { stars: '4.5', count: '86k' },
+      'goa-cathedral': { stars: '4.7', count: '19k' },
+      'liv-viator-florence': { stars: '4.8', count: '4.2k' },
+      'liv-pisa-diy': { stars: '4.7', count: '142k' },
+      'liv-terrazza': { stars: '4.7', count: '22k' },
+      'liv-pontevecchio': { stars: '4.7', count: '118k' }
+    };
+
+    function formatTransitDuration(minutes) {
+      const total = Math.max(1, Math.round(Number(minutes) || 0));
+      const h = Math.floor(total / 60);
+      const m = total % 60;
+      if (h > 0 && m > 0) return `${h}h ${m}m`;
+      if (h > 0) return `${h}h`;
+      return `${m}m`;
+    }
+
+    const CRUISE_DAYS = [
+      {
+        id: 'dec10',
+        tabLabel: 'Dec 10 · Rome',
+        dateLabel: 'Thu, Dec 10, 2026',
+        title: 'Civitavecchia (Rome), Italy · Embarkation',
+        shortName: 'Civitavecchia',
+        isPort: false,
+        portHours: 'Departs 19:00',
+        coords: [42.0938, 11.7969],
+        summary: 'Embarkation day at Civitavecchia (Port of Rome). No city exploration time today—focus on smooth transit to the terminal, check-in, and the mandatory safety drill.',
+        notes: [
+          'From Rome Termini, regional trains to Civitavecchia take ~1h 10m (€5), followed by the Portlink shuttle bus (€6) to Largo della Pace and the free port shuttle to MSC Sinfonia.',
+          'From Rome Fiumicino Airport (FCO), allow ~55–65 minutes by private transfer or shared shuttle.',
+          'Keep your passport, printed MSC boarding pass, and a warm windproof layer in your carry-on for the chilly December sail-away.'
+        ]
+      },
+      {
+        id: 'dec11',
+        tabLabel: 'Dec 11 · At Sea',
+        dateLabel: 'Fri, Dec 11, 2026',
+        title: 'At Sea · Balearic Sea Crossing',
+        shortName: 'At Sea',
+        isPort: false,
+        portHours: 'Full Day at Sea',
+        coords: [40.8, 5.5],
+        summary: 'Relaxing full day sailing west across the Balearic Sea from Italy to Spain. No city exploration today.',
+        notes: [
+          'Download offline Google Maps for Valencia, Barcelona, Marseille, Genoa, and Livorno/Pisa/Florence while you have signal.',
+          'Break €20 bills at guest services into €1 and €2 coins for European public restrooms and small café purchases.',
+          'Lay out modest attire (shoulders and knees covered) for Sunday Catholic Mass and Sagrada Família in Barcelona (Dec 13).'
+        ]
+      },
+      {
+        id: 'dec12',
+        tabLabel: 'Dec 12 · Valencia',
+        dateLabel: 'Sat, Dec 12, 2026',
+        title: 'Valencia, Spain',
+        shortName: 'Valencia',
+        isPort: true,
+        dockTime: '08:00',
+        departTime: '18:00',
+        allAboard: '17:00',
+        portHours: '08:00 – 18:00',
+        terminalName: 'Port of Valencia Cruise Terminal',
+        terminalAddress: 'Muelle de Poniente, s/n, 46024 Valencia, Spain',
+        coords: [39.4455, -0.3208],
+        portTransitNote: 'Free port shuttle to gate, then €15 taxi or €1.50 Bus 4/95',
+        scorecard: { safety: 4.7, english: 3.9, transit: 4.1, price: '€€' },
+        tips: [
+          {
+            title: 'Restrooms, Coins & Essentials',
+            text: 'Inside {loc:39.4736,-0.3789,Mercado Central} there are clean, free restrooms—still carry pocket tissues. Contactless cards work on EMT city buses, but keep €15 in small bills for market snacks.'
+          },
+          {
+            title: 'Smart Port-to-City Direction',
+            text: 'Take the free port shuttle to the terminal gate, then a taxi (~€15) to {loc:39.4744,-0.3784,Old Town Valencia}. Save {loc:39.4549,-0.3504,City of Arts & Sciences} for the afternoon—it sits directly on your way back to the ship!'
+          },
+          {
+            title: 'Solo Female Safety',
+            text: 'Valencia is flat, sunny, and one of Spain’s safest cities for solo women. Just keep your crossbody bag zipped in the lively aisles of {loc:39.4736,-0.3789,Central Market}.'
+          },
+          {
+            title: 'Authentic Paella & Horchata',
+            text: 'Valencians eat paella at lunch (13:30–15:30), never dinner. Try chilled horchata with fartons near {loc:39.4756,-0.3752,Plaza de la Reina}.'
+          },
+          {
+            title: 'December Weather',
+            text: 'Mild (~15°C / 59°F) with sunset around 17:45. A light jacket and comfortable walking shoes are all you need.'
+          }
+        ],
+        stops: [
+          {
+            id: 'val-market',
+            name: 'Central Market (Mercado Central)',
+            address: 'Plaça de la Ciutat de Bruges, s/n, Ciutat Vella, 46001 València, Spain',
+            category: 'Food & Culture',
+            lat: 39.4736, lng: -0.3789,
+            durationMin: 90,
+            priceEur: 12,
+            bestTimeLabel: 'Best 09:00–12:00 (Closes 15:00)',
+            preferredStartMin: 555, // 09:15
+            openWindow: [450, 900],
+            dayOfWeekNote: 'Sat: Open 07:30–15:00 — Go in the morning!',
+            overlapType: 'flexible',
+            transitMode: 'taxi',
+            soloRating: 4.8, englishRating: 3.9,
+            summary: 'Iconic Art Nouveau food hall with fresh fruit, Iberian ham, and local horchata.',
+            soloTip: 'Bright, bustling, and completely comfortable solo. Great place for a casual tapas breakfast/lunch.',
+            wikiSearch: 'Mercat Central Valencia',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Mercado_Central_de_Valencia.jpg?width=800',
+            links: [
+              { label: 'Official Market Site', sourceType: 'Official', url: 'https://www.mercadocentralvalencia.es/' },
+              { label: 'Rick Steves Valencia', sourceType: 'Guide', url: 'https://www.ricksteves.com/europe/spain' }
+            ]
+          },
+          {
+            id: 'val-lonja',
+            name: 'Silk Exchange (La Lonja de la Seda)',
+            address: 'Carrer de la Llotja, 2, Ciutat Vella, 46001 València, Spain',
+            category: 'UNESCO Heritage',
+            lat: 39.4744, lng: -0.3784,
+            durationMin: 60,
+            priceEur: 2,
+            bestTimeLabel: 'Anytime 10:00–16:00',
+            preferredStartMin: 660, // 11:00
+            openWindow: [600, 1140],
+            dayOfWeekNote: 'Sat: Open 10:00–19:00',
+            overlapType: 'flexible',
+            transitMode: 'walk',
+            soloRating: 4.9, englishRating: 4.2,
+            summary: '15th-century Gothic UNESCO hall with soaring twisted stone columns & orange courtyard.',
+            soloTip: 'Directly across the plaza from Central Market—1 minute walk, with an English audio guide.',
+            wikiSearch: 'Lonja de la Seda Valencia',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Lonja_de_la_Seda,_Valencia.jpg?width=800',
+            links: [
+              { label: 'Visit Valencia Official', sourceType: 'Official', url: 'https://www.visitvalencia.com/en/what-to-do-valencia/valencian-culture/monuments-in-valencia/lonja-silk-exchange' }
+            ]
+          },
+          {
+            id: 'val-cathedral',
+            name: 'Valencia Cathedral & Holy Chalice',
+            address: 'Plaça de la Reina, s/n, Ciutat Vella, 46003 València, Spain',
+            category: 'Faith & History',
+            lat: 39.4756, lng: -0.3752,
+            durationMin: 75,
+            priceEur: 9,
+            bestTimeLabel: 'Anytime 10:30–16:00',
+            preferredStartMin: 735, // 12:15
+            openWindow: [630, 1050],
+            dayOfWeekNote: 'Sat: Open 10:30–17:30',
+            overlapType: 'flexible',
+            transitMode: 'walk',
+            soloRating: 4.9, englishRating: 4.3,
+            summary: 'Home to the venerated Holy Chalice (Holy Grail) and El Miguelete bell tower.',
+            soloTip: 'English audio guide included with entry; calm and welcoming for solo visitors.',
+            wikiSearch: 'Valencia Cathedral',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Catedral_de_Valencia,_Plaza_de_la_Reina.jpg?width=800',
+            links: [
+              { label: 'Official Cathedral Site', sourceType: 'Official', url: 'https://catedraldevalencia.es/en/' }
+            ]
+          },
+          {
+            id: 'val-arts',
+            name: 'City of Arts & Sciences (Exterior & Oceanogràfic)',
+            address: 'Av. del Professor López Piñero, 7, Quatre Carreres, 46013 València, Spain',
+            category: 'Architecture',
+            lat: 39.4549, lng: -0.3504,
+            durationMin: 120,
+            priceEur: 36,
+            bestTimeLabel: 'Best 13:30–16:00 (On way back to ship)',
+            preferredStartMin: 840, // 14:00
+            openWindow: [600, 1080],
+            dayOfWeekNote: 'Sat: Open 10:00–18:00 (Exterior free; Oceanogràfic €36)',
+            overlapType: 'flexible',
+            transitMode: 'taxi',
+            soloRating: 5.0, englishRating: 4.6,
+            summary: 'Futuristic Calatrava architecture and Europe’s largest aquarium, 10 min from port.',
+            soloTip: 'Wide open walkways, full English signage, and a quick €10 taxi straight back to MSC Sinfonia.',
+            wikiSearch: 'Ciutat de les Arts i les Ciencies Valencia',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Ciudad_de_las_Artes_y_las_Ciencias_Valencia.jpg?width=800',
+            links: [
+              { label: 'Official CAC Site', sourceType: 'Official', url: 'https://www.cac.es/en/home.html' },
+              { label: 'MSC Port Advice (Reddit)', sourceType: 'Reddit', url: 'https://www.reddit.com/r/MSCCruises/comments/1j0t3kx/msc_europa_cruise_port_distances_excursion_advice/' }
+            ]
+          },
+          {
+            id: 'val-viator',
+            name: 'Guided Shore Excursion: Old Town, City of Arts & Rooftop Tapas',
+            address: 'Plaça de la Mare de Déu, Ciutat Vella, 46001 València, Spain',
+            category: 'Guided Shore Excursion',
+            lat: 39.4740, lng: -0.3763,
+            durationMin: 300,
+            priceEur: 110,
+            bestTimeLabel: 'Fixed 09:30–14:30 (5h Tour)',
+            preferredStartMin: 570, // 09:30
+            openWindow: [570, 870],
+            dayOfWeekNote: 'Sat: Fixed 09:30–14:30 w/ direct port pickup',
+            overlapType: 'fixed',
+            transitMode: 'shuttle',
+            soloRating: 5.0, englishRating: 5.0,
+            summary: 'All-in-one small-group shore excursion with rooftop wine & 10-course tapas tasting.',
+            soloTip: 'Zero transit stress and a fun, social small-group atmosphere.',
+            wikiSearch: 'Plaza de la Virgen Valencia',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Plaza_de_la_Virgen,_Valencia.jpg?width=800',
+            links: [
+              { label: 'Book on Viator', sourceType: 'Viator', url: 'https://www.viator.com/tours/Valencia/Valencia-Shore-Excursion-City-of-the-Arts-and-Sciences-and-Central-Market-with-Rooftop-Wine-Tasting-and-Tapas/d811-37016P6?pid=P00320376&medium=mcp&mcid=42383&client=gemini' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'dec13',
+        tabLabel: 'Dec 13 · Barcelona',
+        dateLabel: 'Sun, Dec 13, 2026',
+        title: 'Barcelona, Spain · Sunday Special',
+        shortName: 'Barcelona',
+        isPort: true,
+        dockTime: '08:00',
+        departTime: '18:00',
+        allAboard: '17:00',
+        portHours: '08:00 – 18:00',
+        terminalName: 'Moll Adossat Cruise Terminal',
+        terminalAddress: 'Moll Adossat, Sants-Montjuïc, 08039 Barcelona, Spain',
+        coords: [41.3675, 2.1815],
+        portTransitNote: 'Blue Cruise Bus (€4.50 RT) or taxi (~€16–€20)',
+        scorecard: { safety: 3.9, english: 4.5, transit: 4.6, price: '€€' },
+        tips: [
+          {
+            title: 'Pickpocket Hotspots & Solo Safety',
+            text: 'Barcelona is lively and safe, but pickpockets target {loc:41.3809,2.1734,La Rambla} and the Metro. Wear a zipped crossbody bag in front of you and never rest your phone on café tables.'
+          },
+          {
+            title: 'Sunday Closures & Christmas Market',
+            text: 'La Boqueria Market and major shops are CLOSED on Sundays—restaurants and attractions stay open! Don’t miss the festive Fira de Santa Llúcia Christmas Market outside {loc:41.3840,2.1762,Barcelona Cathedral}.'
+          },
+          {
+            title: 'Port Transit to City',
+            text: 'Take the Blue Cruise Bus (€4.50 RT) from Moll Adossat to {loc:41.3758,2.1778,Columbus Monument}, or grab an official black-and-yellow taxi directly to Sunday Mass to save time.'
+          },
+          {
+            title: 'Modest Dress for Mass & Sagrada Família',
+            text: 'Both {loc:41.3947,2.1674,Basílica de la Concepció} and {loc:41.4036,2.1744,Sagrada Família} require shoulders and knees covered. Carry pocket tissues for café restrooms.'
+          },
+          {
+            title: 'Book Sagrada Família Weeks Ahead',
+            text: 'Timed-entry tickets for {loc:41.4036,2.1744,Sagrada Família} sell out weeks in advance—book a 13:30–14:30 slot for glowing afternoon stained glass!'
+          }
+        ],
+        stops: [
+          {
+            id: 'bcn-mass-eng',
+            name: 'Sunday English Catholic Mass (Basílica de la Concepció)',
+            address: 'Carrer d’Aragó, 299, Eixample, 08009 Barcelona, Spain',
+            category: 'Sunday Mass',
+            lat: 41.3947, lng: 2.1674,
+            durationMin: 75,
+            priceEur: 0,
+            bestTimeLabel: 'FIXED 10:30–11:45 (English)',
+            preferredStartMin: 630, // 10:30
+            openWindow: [630, 705],
+            dayOfWeekNote: 'Sun: FIXED 10:30 AM English Catholic Mass in Eixample',
+            overlapType: 'fixed',
+            transitMode: 'taxi',
+            soloRating: 5.0, englishRating: 5.0,
+            summary: 'Dedicated Sunday English Catholic Mass in a stunning Gothic basilica with cloister.',
+            soloTip: 'Central Eixample location (15 min walk from Sagrada Família). Calm, unhurried 08:45 disembarkation.',
+            wikiSearch: 'Basilica de la Concepcio Barcelona',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bas%C3%ADlica_de_la_Concepci%C3%B3,_Barcelona.jpg?width=800',
+            links: [
+              { label: 'English Mass Barcelona', sourceType: 'Official', url: 'https://www.englishmassbarcelona.com/' }
+            ]
+          },
+          {
+            id: 'bcn-tapas',
+            name: 'Eixample Tapas & Coffee Lunch',
+            address: 'Avinguda de Gaudí, 18, Eixample, 08025 Barcelona, Spain',
+            category: 'Dining',
+            lat: 41.3985, lng: 2.1710,
+            durationMin: 60,
+            priceEur: 22,
+            bestTimeLabel: 'Flexible 12:00–13:30 (Between Mass & Basilica)',
+            preferredStartMin: 725, // 12:05
+            openWindow: [660, 960],
+            dayOfWeekNote: 'Sun: Open all day — Flexible/overlappable dining stop',
+            overlapType: 'flexible',
+            transitMode: 'walk',
+            soloRating: 4.8, englishRating: 4.5,
+            summary: 'Relaxed Catalan tapas and café con leche along Avenida Gaudí en route to Sagrada Família.',
+            soloTip: 'Counter seating is super common and solo-friendly in Barcelona.',
+            wikiSearch: 'Avinguda Gaudi Barcelona',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Avinguda_Gaud%C3%AD,_Barcelona.jpg?width=800',
+            links: [
+              { label: 'Barcelona Dining Guide', sourceType: 'Guide', url: 'https://www.ricksteves.com/europe/spain/barcelona' }
+            ]
+          },
+          {
+            id: 'bcn-sf-tour',
+            name: 'Sagrada Família Guided Skip-the-Line English Tour',
+            address: 'Carrer de Mallorca, 401, Eixample, 08013 Barcelona, Spain',
+            category: 'Must-See',
+            lat: 41.4036, lng: 2.1744,
+            durationMin: 90,
+            priceEur: 49,
+            bestTimeLabel: 'FIXED Timed Entry 13:30–15:00 (Golden Light)',
+            preferredStartMin: 810, // 13:30
+            openWindow: [630, 1080],
+            dayOfWeekNote: 'Sun: Tourist entry opens 10:30; 13:30–15:00 has best light',
+            overlapType: 'fixed',
+            transitMode: 'walk',
+            soloRating: 5.0, englishRating: 5.0,
+            summary: 'Gaudí’s breathtaking basilica bathed in warm December afternoon stained-glass light.',
+            soloTip: 'Includes radio headsets and skip-the-line entry. Book well in advance!',
+            wikiSearch: 'Sagrada Familia Barcelona',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Sagrada_Familia_01.jpg?width=800',
+            links: [
+              { label: 'Official Sagrada Família', sourceType: 'Official', url: 'https://sagradafamilia.org/en/' },
+              { label: 'Book on Viator', sourceType: 'Viator', url: 'https://www.viator.com/tours/Barcelona/Sagrada-Familia-Guided-express-english-tour/d562-190179P1?pid=P00320376&medium=mcp&mcid=42383&client=gemini' }
+            ]
+          },
+          {
+            id: 'bcn-gothic',
+            name: 'Gothic Quarter, Cathedral & Christmas Market',
+            address: 'Pla de la Seu, s/n, Ciutat Vella, 08002 Barcelona, Spain',
+            category: 'Walk & Culture',
+            lat: 41.3840, lng: 2.1762,
+            durationMin: 90,
+            priceEur: 0,
+            bestTimeLabel: 'Flexible 15:00–16:30 (Near Cruise Bus)',
+            preferredStartMin: 915, // 15:15
+            openWindow: [540, 1080],
+            dayOfWeekNote: 'Sun: Christmas Market open all day; Cathedral tourist 14:00–17:00',
+            overlapType: 'flexible',
+            transitMode: 'metro',
+            soloRating: 4.4, englishRating: 4.6,
+            summary: 'Medieval lanes, Fira de Santa Llúcia Christmas stalls, and Gothic Cathedral.',
+            soloTip: 'Easy 10-minute walk down to Columbus Monument to catch the Blue Cruise Bus back.',
+            wikiSearch: 'Gothic Quarter Barcelona',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Pont_del_Bisbe,_Barcelona.jpg?width=800',
+            links: [
+              { label: 'Barcelona Cathedral Official', sourceType: 'Official', url: 'https://catedralbcn.org/en/' }
+            ]
+          },
+          {
+            id: 'bcn-parkguell',
+            name: 'Park Güell Timed Entry',
+            address: 'Carrer d’Olot, s/n, Gràcia, 08024 Barcelona, Spain',
+            category: 'Architecture',
+            lat: 41.4145, lng: 2.1527,
+            durationMin: 90,
+            priceEur: 18,
+            bestTimeLabel: 'FIXED Timed Entry 10:30–12:00',
+            preferredStartMin: 630, // 10:30 (demonstrates conflict if paired with 10:30 Mass!)
+            openWindow: [570, 1050],
+            dayOfWeekNote: 'Sun: Timed entry required — Note: 10:30 conflicts with 10:30 Mass',
+            overlapType: 'fixed',
+            transitMode: 'taxi',
+            soloRating: 4.9, englishRating: 4.7,
+            summary: 'Gaudí’s whimsical mosaic hillside park overlooking the Barcelona skyline.',
+            soloTip: 'Take a taxi up the hill to save your legs; walk downhill afterward.',
+            wikiSearch: 'Park Guell Barcelona',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Park_G%C3%BCell,_Barcelona.jpg?width=800',
+            links: [
+              { label: 'Official Park Güell Tickets', sourceType: 'Official', url: 'https://parkguell.barcelona/en' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'dec14',
+        tabLabel: 'Dec 14 · Marseille',
+        dateLabel: 'Mon, Dec 14, 2026',
+        title: 'Marseille, France',
+        shortName: 'Marseille',
+        isPort: true,
+        dockTime: '09:00',
+        departTime: '18:00',
+        allAboard: '17:00',
+        portHours: '09:00 – 18:00',
+        terminalName: 'MPCT Mole Leon Gourret',
+        terminalAddress: 'Môle Léon Gourret, Porte 4, 13015 Marseille, France',
+        coords: [43.3545, 5.3358],
+        portTransitNote: 'MSC shuttle (~€16 RT), taxi (~€25), or free Port Shuttle',
+        scorecard: { safety: 3.6, english: 3.6, transit: 3.4, price: '€€' },
+        tips: [
+          {
+            title: 'Industrial Port Shuttle Rules',
+            text: 'The cruise pier is 8 km from downtown. Take the MSC shuttle (~€16 RT) or a taxi (~€25) straight to {loc:43.2951,5.3744,Vieux-Port}, or walk 15 min along the green line to the free Port Shuttle to Joliette (runs Mon).'
+          },
+          {
+            title: 'Solo Female Awareness',
+            text: 'Stick to {loc:43.2951,5.3744,Vieux-Port}, {loc:43.2994,5.3694,Le Panier}, {loc:43.2967,5.3611,MuCEM}, and {loc:43.2840,5.3712,Notre-Dame de la Garde}. Avoid wandering around Gare Saint-Charles alone.'
+          },
+          {
+            title: 'Say "Bonjour!" First',
+            text: 'Always greet shopkeepers and servers with "Bonjour!" before switching to English—it makes every interaction warmer.'
+          },
+          {
+            title: 'Monday Open Alert',
+            text: 'Good news: {loc:43.2967,5.3611,MuCEM} is OPEN on Mondays (it closes Tuesdays), making Monday a great museum day!'
+          },
+          {
+            title: 'Mistral Wind & Restrooms',
+            text: 'Pack a windproof coat and scarf for the hilltop at {loc:43.2840,5.3712,Notre-Dame de la Garde}. Carry €0.50–€1 coins for public restrooms.'
+          }
+        ],
+        stops: [
+          {
+            id: 'mrs-basilica',
+            name: 'Notre-Dame de la Garde Basilica',
+            address: 'Rue Fort du Sanctuaire, 13006 Marseille, France',
+            category: 'Faith & Views',
+            lat: 43.2840, lng: 5.3712,
+            durationMin: 90,
+            priceEur: 10,
+            bestTimeLabel: 'Best 10:00–12:00 (Petit Train €10 RT)',
+            preferredStartMin: 615, // 10:15
+            openWindow: [420, 1080],
+            dayOfWeekNote: 'Mon: Open 07:00–18:00 (Cafeteria closed Mon)',
+            overlapType: 'flexible',
+            transitMode: 'bus',
+            soloRating: 4.8, englishRating: 4.0,
+            summary: 'Golden hilltop Catholic basilica with 360° views over Marseille and the sea.',
+            soloTip: 'Take the cheerful Petit Train (€10 RT) or Bus 60 (€2) from Vieux-Port right to the top.',
+            wikiSearch: 'Notre-Dame de la Garde Marseille',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Basilique_Notre-Dame-de-la-Garde_Marseille.jpg?width=800',
+            links: [
+              { label: 'Official Basilica Site', sourceType: 'Official', url: 'https://www.notredamedelagarde.com/' }
+            ]
+          },
+          {
+            id: 'mrs-vieuxport',
+            name: 'Vieux-Port Bouillabaisse & Soap Stroll',
+            address: 'Quai des Belges, 13001 Marseille, France',
+            category: 'Harbor & Dining',
+            lat: 43.2951, lng: 5.3744,
+            durationMin: 75,
+            priceEur: 28,
+            bestTimeLabel: 'Flexible 12:00–14:00 (Lunch)',
+            preferredStartMin: 735, // 12:15
+            openWindow: [480, 1080],
+            dayOfWeekNote: 'Mon: Open all day — Flexible dining & shopping',
+            overlapType: 'flexible',
+            transitMode: 'walk',
+            soloRating: 4.3, englishRating: 4.0,
+            summary: 'Historic Old Port promenade, café terraces, and authentic Savon de Marseille.',
+            soloTip: 'Busy, open waterfront hub where port shuttles drop off.',
+            wikiSearch: 'Vieux-Port de Marseille',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Vieux-Port_de_Marseille.jpg?width=800',
+            links: [
+              { label: 'Marseille Tourism', sourceType: 'Official', url: 'https://www.marseille-tourisme.com/en/' }
+            ]
+          },
+          {
+            id: 'mrs-mucem',
+            name: 'MuCEM & Fort Saint-Jean',
+            address: '1 Esp. J4, 13002 Marseille, France',
+            category: 'Museum & Waterfront',
+            lat: 43.2967, lng: 5.3611,
+            durationMin: 105,
+            priceEur: 11,
+            bestTimeLabel: 'Best 13:45–15:30 (Open Mondays!)',
+            preferredStartMin: 825, // 13:45
+            openWindow: [600, 1080],
+            dayOfWeekNote: 'Mon: OPEN 10:00–18:00 (Closed Tuesdays)',
+            overlapType: 'flexible',
+            transitMode: 'walk',
+            soloRating: 4.9, englishRating: 4.2,
+            summary: 'Dramatic seaside museum and 17th-century fortress linked by a skywalk.',
+            soloTip: 'Warm indoor highlight if the December Mistral wind is blowing.',
+            wikiSearch: 'MuCEM Marseille',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/MuCEM_Marseille.jpg?width=800',
+            links: [
+              { label: 'Official MuCEM Site', sourceType: 'Official', url: 'https://www.mucem.org/en' }
+            ]
+          },
+          {
+            id: 'mrs-panier',
+            name: 'Guided Walking Tour of Le Panier & Old Town',
+            address: 'Place de Lenche, 13002 Marseille, France',
+            category: 'Guided Walk',
+            lat: 43.2994, lng: 5.3694,
+            durationMin: 120,
+            priceEur: 39,
+            bestTimeLabel: 'FIXED 10:00–12:00 (2h English Guide)',
+            preferredStartMin: 600, // 10:00
+            openWindow: [600, 960],
+            dayOfWeekNote: 'Mon: Fixed 10:00 AM departure from Vieux-Port',
+            overlapType: 'fixed',
+            transitMode: 'walk',
+            soloRating: 4.9, englishRating: 5.0,
+            summary: 'Solo-friendly English walking tour through Marseille’s oldest colorful district.',
+            soloTip: 'Best way to explore Le Panier’s winding lanes comfortably with a group.',
+            wikiSearch: 'Le Panier Marseille',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Le_Panier,_Marseille.jpg?width=800',
+            links: [
+              { label: 'Book on Viator', sourceType: 'Viator', url: 'https://www.viator.com/tours/Marseille/Guided-Walking-Tour-in-Marseille/d485-325421P27?pid=P00320376&medium=mcp&mcid=42383&client=gemini' }
+            ]
+          },
+          {
+            id: 'mrs-shorex',
+            name: 'Marseille Shore Excursion City Sightseeing Tour',
+            address: 'Môle Léon Gourret, Porte 4, 13015 Marseille, France',
+            category: 'Guided Shore Excursion',
+            lat: 43.2951, lng: 5.3744,
+            durationMin: 240,
+            priceEur: 80,
+            bestTimeLabel: 'FIXED 10:00–14:00 (Port Pickup)',
+            preferredStartMin: 600, // 10:00
+            openWindow: [600, 840],
+            dayOfWeekNote: 'Mon: Fixed 4h small-group tour w/ cruise terminal pickup',
+            overlapType: 'fixed',
+            transitMode: 'shuttle',
+            soloRating: 5.0, englishRating: 4.7,
+            summary: 'Zero-hassle sightseeing tour with direct cruise terminal pickup and drop-off.',
+            soloTip: 'Skips the industrial port transit completely.',
+            wikiSearch: 'Palais Longchamp Marseille',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Palais_Longchamp_Marseille.jpg?width=800',
+            links: [
+              { label: 'Book on Viator', sourceType: 'Viator', url: 'https://www.viator.com/tours/Marseille/Marseille-Shore-Excursion-City-Sightseeing-Small-Group-Tour-of-Marseille/d485-31494P16?pid=P00320376&medium=mcp&mcid=42383&client=gemini' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'dec15',
+        tabLabel: 'Dec 15 · Genoa',
+        dateLabel: 'Tue, Dec 15, 2026',
+        title: 'Genoa, Italy',
+        shortName: 'Genoa',
+        isPort: true,
+        dockTime: '08:00',
+        departTime: '18:00',
+        allAboard: '17:00',
+        portHours: '08:00 – 18:00',
+        terminalName: 'Stazione Marittima (Walkable!)',
+        terminalAddress: 'Ponte dei Mille, 16126 Genova GE, Italy',
+        coords: [44.4150, 8.9189],
+        portTransitNote: 'Walk straight off the ship—no shuttle needed!',
+        scorecard: { safety: 4.2, english: 3.7, transit: 4.9, price: '€' },
+        tips: [
+          {
+            title: 'Walk Straight Off the Ship',
+            text: 'Stazione Marittima is right in town! Walk 12 minutes along the flat waterfront to {loc:44.4105,8.9265,Porto Antico & Aquarium}—no shuttle or taxi needed.'
+          },
+          {
+            title: 'Navigating Medieval Alleys (Caruggi)',
+            text: 'GPS can bounce in narrow alleys. Stick to bright, main arteries like {loc:44.4112,8.9324,Via Garibaldi} and {loc:44.4071,8.9340,Piazza De Ferrari}, or join a guided food walk.'
+          },
+          {
+            title: 'Restrooms & €1 Coins',
+            text: 'Carry €1 coins and pocket tissues—Italian public restrooms often charge €1 and sometimes lack paper.'
+          },
+          {
+            title: 'Focaccia & Coffee Like a Local',
+            text: 'Drink espresso standing at the bar ("al banco") for ~€1.20 and try warm Genovese focaccia near {loc:44.4075,8.9315,San Lorenzo Cathedral}.'
+          },
+          {
+            title: 'Tuesday Museums Open!',
+            text: 'Because {loc:44.4112,8.9324,Via Garibaldi Palaces} close on Mondays, your Tuesday visit is perfectly timed.'
+          }
+        ],
+        stops: [
+          {
+            id: 'goa-garibaldi',
+            name: 'Via Garibaldi (Palazzi dei Rolli UNESCO)',
+            address: 'Via Garibaldi, 9, 16124 Genova GE, Italy',
+            category: 'UNESCO Heritage',
+            lat: 44.4112, lng: 8.9324,
+            durationMin: 90,
+            priceEur: 9,
+            bestTimeLabel: 'Best 09:00–10:30 (Open Tue!)',
+            preferredStartMin: 555, // 09:15
+            openWindow: [540, 1110],
+            dayOfWeekNote: 'Tue: OPEN 09:00–18:30 (Closed Mondays)',
+            overlapType: 'flexible',
+            transitMode: 'walk',
+            soloRating: 4.9, englishRating: 4.2,
+            summary: 'Grand Renaissance boulevard of gilded UNESCO palaces and art museums.',
+            soloTip: 'Wide, stately pedestrian street with clear English signage.',
+            wikiSearch: 'Via Garibaldi Genoa',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Via_Garibaldi_Genova.jpg?width=800',
+            links: [
+              { label: 'Visit Genoa Official', sourceType: 'Official', url: 'https://www.visitgenoa.it/en' }
+            ]
+          },
+          {
+            id: 'goa-food',
+            name: 'Genoa Food, Pesto & Historic Alleys Guided Tour',
+            address: 'Piazza De Ferrari, 16121 Genova GE, Italy',
+            category: 'Food & Guided Walk',
+            lat: 44.4071, lng: 8.9339,
+            durationMin: 120,
+            priceEur: 59,
+            bestTimeLabel: 'FIXED 11:00–13:00 (2h Guided)',
+            preferredStartMin: 660, // 11:00
+            openWindow: [660, 780],
+            dayOfWeekNote: 'Tue: Fixed 11:00–13:00 English food & history walk',
+            overlapType: 'fixed',
+            transitMode: 'walk',
+            soloRating: 5.0, englishRating: 5.0,
+            summary: 'Taste warm focaccia, authentic pesto Genovese, and farinata with a local guide.',
+            soloTip: 'The safest, most social way to explore Genoa’s historic alleys solo.',
+            wikiSearch: 'Piazza De Ferrari Genoa',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Piazza_De_Ferrari_Genova.jpg?width=800',
+            links: [
+              { label: 'Book on Viator', sourceType: 'Viator', url: 'https://www.viator.com/tours/Genoa/Genoa-Food-and-Wine-Tasting-also-Vegetarian-and-Vegan/d805-5516192P1?pid=P00320376&medium=mcp&mcid=42383&client=gemini' }
+            ]
+          },
+          {
+            id: 'goa-aquarium',
+            name: 'Acquario di Genova & Porto Antico',
+            address: 'Ponte Spinola, 16128 Genova GE, Italy',
+            category: 'Waterfront & Indoor',
+            lat: 44.4105, lng: 8.9265,
+            durationMin: 120,
+            priceEur: 26,
+            bestTimeLabel: 'Flexible 13:30–16:00 (12m walk to ship)',
+            preferredStartMin: 810, // 13:30
+            openWindow: [600, 1200],
+            dayOfWeekNote: 'Tue: Open 10:00–20:00 — Great warm afternoon stop',
+            overlapType: 'flexible',
+            transitMode: 'walk',
+            soloRating: 5.0, englishRating: 4.5,
+            summary: 'Europe’s largest aquarium just a 12-minute flat waterfront walk from the ship.',
+            soloTip: 'Full English exhibits and an effortless stroll back to MSC Sinfonia.',
+            wikiSearch: 'Acquario di Genova',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Acquario_di_Genova.jpg?width=800',
+            links: [
+              { label: 'Official Aquarium Site', sourceType: 'Official', url: 'https://www.acquariodigenova.it/en/' }
+            ]
+          },
+          {
+            id: 'goa-cathedral',
+            name: 'San Lorenzo Cathedral & Focaccia Bakery',
+            address: 'Piazza San Lorenzo, 16123 Genova GE, Italy',
+            category: 'Faith & Dining',
+            lat: 44.4075, lng: 8.9315,
+            durationMin: 60,
+            priceEur: 5,
+            bestTimeLabel: 'Best 09:30–11:45 (Closed 12:00–15:00)',
+            preferredStartMin: 600, // 10:00
+            openWindow: [480, 720],
+            dayOfWeekNote: 'Tue: Cathedral closes midday 12:00–15:00!',
+            overlapType: 'flexible',
+            transitMode: 'walk',
+            soloRating: 4.7, englishRating: 4.0,
+            summary: 'Black-and-white striped Ligurian Gothic cathedral and nearby focaccia bakeries.',
+            soloTip: 'Central, lively, and easy to pair with Piazza De Ferrari.',
+            wikiSearch: 'Genoa Cathedral San Lorenzo',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Cattedrale_di_San_Lorenzo_Genova.jpg?width=800',
+            links: [
+              { label: 'Visit Genoa Info', sourceType: 'Official', url: 'https://www.visitgenoa.it/en' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'dec16',
+        tabLabel: 'Dec 16 · Livorno',
+        dateLabel: 'Wed, Dec 16, 2026',
+        title: 'Livorno (Florence & Pisa), Italy',
+        shortName: 'Livorno',
+        isPort: true,
+        dockTime: '07:00',
+        departTime: '19:00',
+        allAboard: '18:00',
+        portHours: '07:00 – 19:00',
+        terminalName: 'Piazza del Municipio (Port Shuttle Drop-Off)',
+        terminalAddress: 'Piazza del Municipio, 57123 Livorno LI, Italy',
+        coords: [43.5515, 10.3082],
+        portTransitNote: 'Direct bus tour recommended (DIY needs shuttle + bus + train)',
+        scorecard: { safety: 4.5, english: 4.1, transit: 3.2, price: '€€' },
+        tips: [
+          {
+            title: 'Crucial Shuttle-to-Train Gap',
+            text: 'The port shuttle drops you at {loc:43.5515,10.3082,Piazza del Municipio}, NOT {loc:43.5542,10.3358,Livorno Centrale Station} (2.5 km away). Take Bus 1+ or a €10 taxi to reach the train.'
+          },
+          {
+            title: 'Validate Trenitalia Paper Tickets!',
+            text: 'If taking the DIY train to {loc:43.7230,10.3966,Pisa}, ALWAYS stamp paper tickets in the green/yellow validation machine before boarding (or buy digital tickets in the Trenitalia app) to avoid a €50+ fine.'
+          },
+          {
+            title: 'Florence + Pisa in One Day?',
+            text: '{loc:43.7731,11.2560,Florence} is ~1h 30m each way. Do NOT DIY both Florence and Pisa by train—book a direct shore-excursion bus from Piazza del Municipio so you make All-Aboard safely.'
+          },
+          {
+            title: 'Florence Christmas Market & Gelato',
+            text: 'In December, enjoy the festive Christmas Market at Piazza Santa Croce near {loc:43.7680,11.2531,Ponte Vecchio}. Look for artisanal gelato stored in covered metal tins.'
+          },
+          {
+            title: 'Restrooms & December Layers',
+            text: 'Carry €1 coins and pocket tissues for station restrooms. Tuscan winter is crisp (~7–12°C / 45–54°F)—pack gloves and warm layers.'
+          }
+        ],
+        stops: [
+          {
+            id: 'liv-viator-florence',
+            name: 'Full-Day Shore Excursion: Florence & Pisa (w/ Tasting)',
+            address: 'Piazza del Duomo, 50122 Firenze FI, Italy',
+            category: 'Full-Day Shore Excursion',
+            lat: 43.7731, lng: 11.2560,
+            durationMin: 480,
+            priceEur: 43,
+            bestTimeLabel: 'FIXED 08:30–16:30 (8h Bus Tour)',
+            preferredStartMin: 510, // 08:30
+            openWindow: [510, 990],
+            dayOfWeekNote: 'Wed: Fixed 08:30–16:30 coach from Piazza del Municipio',
+            overlapType: 'fixed',
+            transitMode: 'bus',
+            soloRating: 5.0, englishRating: 4.9,
+            summary: 'Unbeatable value coach excursion covering Florence’s Duomo, Ponte Vecchio & Pisa.',
+            soloTip: 'The #1 easiest, safest way for a solo traveler to see both cities with zero train stress.',
+            wikiSearch: 'Cathedral of Santa Maria del Fiore Florence',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Florence_Duomo_from_Michelangelo_hill.jpg?width=800',
+            links: [
+              { label: 'Book on Viator', sourceType: 'Viator', url: 'https://www.viator.com/tours/Livorno/FULL-DAY-GUIDED-SHORE-EXCURSION-TO-FLORENCE-AND-PISA-FROM-LIVORNO-WITH-TASTING/d22138-6367P53?pid=P00320376&medium=mcp&mcid=42383&client=gemini' },
+              { label: 'TuscanyBus Direct', sourceType: 'Official', url: 'https://www.tuscanybus.com/' },
+              { label: 'Livorno Transit (Reddit)', sourceType: 'Reddit', url: 'https://www.reddit.com/r/Cruise/comments/1n0y47a/transportation_from_livorno_cruise_port_to/' }
+            ]
+          },
+          {
+            id: 'liv-pisa-diy',
+            name: 'DIY Train to Pisa (Leaning Tower & Field of Miracles)',
+            address: 'Piazza del Duomo, 56126 Pisa PI, Italy',
+            category: 'DIY Half-Day',
+            lat: 43.7230, lng: 10.3966,
+            durationMin: 210,
+            priceEur: 26,
+            bestTimeLabel: 'Flexible 09:00–13:00 (15m train)',
+            preferredStartMin: 540, // 09:00
+            openWindow: [540, 1080],
+            dayOfWeekNote: 'Wed: Regional trains every 20 min; Tower open 09:00–18:00',
+            overlapType: 'flexible',
+            transitMode: 'train',
+            soloRating: 4.6, englishRating: 4.5,
+            summary: 'Relaxed DIY half-day—just a 15-minute regional train from Livorno Centrale to Pisa.',
+            soloTip: 'Plenty of time buffer; ignore bracelet sellers around the Leaning Tower.',
+            wikiSearch: 'Leaning Tower of Pisa',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Leaning_Tower_of_Pisa.jpg?width=800',
+            links: [
+              { label: 'Official Pisa Tickets', sourceType: 'Official', url: 'https://www.opapisa.it/en/' },
+              { label: 'Trenitalia Schedules', sourceType: 'Official', url: 'https://www.trenitalia.com/en.html' },
+              { label: 'Pisa/Florence Guide (Reddit)', sourceType: 'Reddit', url: 'https://www.reddit.com/r/NCL/comments/1jccsn0/livorno_pisaflorence_port_of_call/' }
+            ]
+          },
+          {
+            id: 'liv-terrazza',
+            name: 'Terrazza Mascagni & Livorno Waterfront Walk',
+            address: 'Viale Italia, 57126 Livorno LI, Italy',
+            category: 'Local Walk',
+            lat: 43.5335, lng: 10.3016,
+            durationMin: 90,
+            priceEur: 0,
+            bestTimeLabel: 'Flexible 14:00–16:00 (After Pisa)',
+            preferredStartMin: 840, // 14:00
+            openWindow: [480, 1080],
+            dayOfWeekNote: 'Wed: Open 24/7 — Iconic black-and-white checkered seaside terrace',
+            overlapType: 'flexible',
+            transitMode: 'walk',
+            soloRating: 4.7, englishRating: 3.6,
+            summary: 'Stunning checkered marble promenade overlooking the Ligurian Sea in Livorno.',
+            soloTip: 'Peaceful, scenic afternoon stroll to pair with a morning train to Pisa.',
+            wikiSearch: 'Terrazza Mascagni Livorno',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Terrazza_Mascagni_Livorno.jpg?width=800',
+            links: [
+              { label: 'Visit Livorno Official', sourceType: 'Official', url: 'https://www.visitlivorno.it/en/' }
+            ]
+          },
+          {
+            id: 'liv-pontevecchio',
+            name: 'Florence Ponte Vecchio & Santa Croce (DIY Train)',
+            address: 'Ponte Vecchio, 50125 Firenze FI, Italy',
+            category: 'DIY Full-Day',
+            lat: 43.7680, lng: 11.2531,
+            durationMin: 240,
+            priceEur: 22,
+            bestTimeLabel: 'Flexible 10:30–14:30 (1h 20m train each way)',
+            preferredStartMin: 630, // 10:30
+            openWindow: [540, 1020],
+            dayOfWeekNote: 'Wed: Allow 1h 30m each way by train; return by 15:30 train!',
+            overlapType: 'flexible',
+            transitMode: 'train',
+            soloRating: 4.8, englishRating: 4.7,
+            summary: 'Iconic medieval stone bridge, artisan shops, and Santa Croce Christmas Market.',
+            soloTip: 'Only choose DIY Florence if you skip Pisa; catch a return train no later than 15:30.',
+            wikiSearch: 'Ponte Vecchio Florence',
+            fallbackImg: 'https://commons.wikimedia.org/wiki/Special:FilePath/Ponte_Vecchio_from_Ponte_alle_Grazie.jpg?width=800',
+            links: [
+              { label: 'Trenitalia Official', sourceType: 'Official', url: 'https://www.trenitalia.com/en.html' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'dec17',
+        tabLabel: 'Dec 17 · Disembark',
+        dateLabel: 'Thu, Dec 17, 2026',
+        title: 'Civitavecchia (Rome), Italy · Disembarkation',
+        shortName: 'Civitavecchia',
+        isPort: false,
+        portHours: 'Arrives 08:00',
+        coords: [42.0938, 11.7969],
+        summary: 'Final disembarkation morning at Civitavecchia. No city exploration time scheduled.',
+        notes: [
+          'Place tagged luggage outside your cabin door on Dec 16 evening, or use Self-Assist walk-off if you have an early train or flight.',
+          'For Rome Fiumicino (FCO) flights, book departures after 13:00 to allow comfortable port-to-airport transfer time.'
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT & LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'msc_sinfonia_guide_v4';
+    const DEFAULT_SELECTIONS = {
+      dec12: ['val-market', 'val-lonja', 'val-arts'],
+      dec13: ['bcn-mass-eng', 'bcn-tapas', 'bcn-sf-tour', 'bcn-gothic'],
+      dec14: ['mrs-basilica', 'mrs-vieuxport', 'mrs-mucem'],
+      dec15: ['goa-garibaldi', 'goa-food', 'goa-aquarium'],
+      dec16: ['liv-viator-florence']
+    };
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && saved.selections) {
+          return {
+            activeTab: saved.activeTab || 'dec13',
+            portSubTab: 'stops',
+            tileStyle: saved.tileStyle || 'street',
+            recommendedOrder: typeof saved.recommendedOrder === 'boolean' ? saved.recommendedOrder : true,
+            selections: saved.selections
+          };
+        }
+      } catch (e) {}
+      return {
+        activeTab: 'dec13',
+        portSubTab: 'stops',
+        tileStyle: 'street',
+        recommendedOrder: true,
+        selections: JSON.parse(JSON.stringify(DEFAULT_SELECTIONS))
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          activeTab: state.activeTab,
+          tileStyle: state.tileStyle,
+          recommendedOrder: state.recommendedOrder,
+          selections: state.selections
+        }));
+      } catch (e) {}
+    }
+
+    let state = loadState();
+    let map = null;
+    let tileLayer = null;
+    let seaLayerGroup = null;
+    let cityDetailLayerGroup = null;
+    let portMarkerRefs = {};
+    let svgRenderer = null;
+    let currentDayTransitBlocks = [];
+
+    const PORT_TRANSIT_GUIDES = {
+      dec12: {
+        city: 'Valencia',
+        howToBook: 'Use FreeNow, Uber, or Cabify, or step right into the official white metered taxis queued outside the cruise terminal. For a budget ride, take EMT Bus Line 4 or 95 into town (~€2 contactless card onboard).',
+        safety: 'Valencia is flat, sunny, and very safe for solo female travelers. Avoid unlicensed drivers inside the port gate; always use the official taxi rank or an app with upfront pricing.'
+      },
+      dec13: {
+        city: 'Barcelona',
+        howToBook: 'Use FreeNow (the most reliable official taxi app in Barcelona in 2026 as Uber/Cabify phase out) or hail official black-and-yellow metered taxis (note: official Moll Adossat port supplement is €4.60, flag fall €2.80). For budget port transfer, take the blue Portbus (€3.50 single / €5.00 return, contactless card only—no cash).',
+        safety: 'Keep your crossbody bag zipped in front of you on the Metro and along La Rambla. Insist on the meter or FreeNow upfront fare; never accept rides from touts offering flat cash rates.'
+      },
+      dec14: {
+        city: 'Marseille',
+        howToBook: 'Use Uber, Bolt, or FreeNow, or official taxis at the terminal rank (~€25 to Vieux-Port). Public option: take the free Port Shuttle (runs Mon) or RTM Bus 35T to Place de la Joliette (€1.70 contactless), then Bus 55/82 or a 25-min walk to Vieux-Port.',
+        safety: 'Stick to busy waterfront routes (Vieux-Port, MuCEM, Le Panier, Notre-Dame de la Garde) and avoid wandering near Gare Saint-Charles alone. Official taxis and Uber/Bolt are the most comfortable solo option from the industrial pier.'
+      },
+      dec15: {
+        city: 'Genoa',
+        howToBook: 'Use itTaxi or FreeNow (standard Uber is limited). Best of all, Ponte dei Mille cruise terminal is directly walkable (10–15 min flat stroll) to Via Balbi, Porto Antico, and the Aquarium—no port shuttle needed!',
+        safety: 'Stick to wider, well-lit main streets (Via Garibaldi, Via Balbi, Piazza De Ferrari) rather than isolated narrow caruggi alleys if walking alone, and keep valuables zipped.'
+      },
+      dec16: {
+        city: 'Livorno (Florence & Pisa)',
+        howToBook: 'Take the authorized port shuttle to Piazza del Municipio/Via Cogorano (€5–€7), then Autolinee Toscane Bus 1+ to Livorno Centrale (tap contactless card onboard—1 card per passenger). Or take an official taxi directly from Alto Fondale (~€20–€25; tell driver "Livorno Centrale, per favore"). Use the Trenitalia app for regional trains to Pisa/Florence.',
+        safety: 'Always validate paper bus/train tickets in Italy before boarding (or buy digital in the Trenitalia app) to avoid €50+ fines. Give yourself a generous return buffer to make All-Aboard.'
+      }
+    };
+
+    // =========================================================================
+    // 4. MAP INITIALIZATION (ESRI TILES + REAL-TIME ARROWS + ZOOM RESPONSIVE)
+    // =========================================================================
+    const TILE_PROVIDERS = {
+      street: {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        attr: 'Tiles &copy; Esri'
+      },
+      light: {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+        attr: 'Tiles &copy; Esri'
+      },
+      sat: {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        attr: 'Tiles &copy; Esri'
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initMap();
+      renderAll();
+    });
+
+    function initMap() {
+      svgRenderer = L.svg({ padding: 2.0 });
+      map = L.map('map', {
+        zoomControl: true,
+        scrollWheelZoom: true,
+        renderer: svgRenderer
+      }).setView([41.3851, 2.1734], 12);
+
+      // Keep wheel scrolling inside the map so the page doesn't scroll
+      const mapEl = document.getElementById('map-wrapper');
+      mapEl.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+
+      seaLayerGroup = L.layerGroup().addTo(map);
+      cityDetailLayerGroup = L.layerGroup().addTo(map);
+      setTileLayer(state.tileStyle, false);
+
+      map.on('zoomend', updateZoomVisibility);
+    }
+
+    function setTileLayer(style, shouldSave = true) {
+      const provider = TILE_PROVIDERS[style] || TILE_PROVIDERS.street;
+      state.tileStyle = style;
+      if (shouldSave) saveState();
+
+      if (tileLayer && map) map.removeLayer(tileLayer);
+      if (map) {
+        tileLayer = L.tileLayer(provider.url, {
+          attribution: provider.attr,
+          maxZoom: 19
+        }).addTo(map);
+      }
+
+      ['street', 'light', 'sat'].forEach(key => {
+        const btn = document.getElementById(`tile-btn-${key}`);
+        if (!btn) return;
+        if (key === style) {
+          btn.className = 'px-2.5 py-1 rounded-md transition bg-navy text-white';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-md transition text-slate-600 hover:bg-slate-100';
+        }
+      });
+    }
+
+    function haversineKm(c1, c2) {
+      const toRad = d => (d * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(c2[0] - c1[0]);
+      const dLng = toRad(c2[1] - c1[1]);
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(c1[0])) * Math.cos(toRad(c2[0])) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function calcBearing(from, to) {
+      const toRad = d => (d * Math.PI) / 180;
+      const toDeg = r => (r * 180) / Math.PI;
+      const lat1 = toRad(from[0]), lat2 = toRad(to[0]);
+      const dLng = toRad(to[1] - from[1]);
+      const y = Math.sin(dLng) * Math.cos(lat2);
+      const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+      return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    }
+
+    function updateZoomVisibility() {
+      if (!map || !cityDetailLayerGroup) return;
+      const hintEl = document.getElementById('map-zoom-hint');
+      if (state.activeTab === 'total') {
+        const z = map.getZoom();
+        if (z >= 10) {
+          if (!map.hasLayer(cityDetailLayerGroup)) cityDetailLayerGroup.addTo(map);
+          if (hintEl) hintEl.textContent = `City detail active (zoom ${z})`;
+        } else {
+          if (map.hasLayer(cityDetailLayerGroup)) map.removeLayer(cityDetailLayerGroup);
+          if (hintEl) hintEl.textContent = 'Zoom in (≥10) for city routes';
+        }
+      } else {
+        if (!map.hasLayer(cityDetailLayerGroup)) cityDetailLayerGroup.addTo(map);
+        if (hintEl) hintEl.textContent = 'Esri Maps';
+      }
+    }
+
+    function renderMap() {
+      if (!map || !seaLayerGroup || !cityDetailLayerGroup) return;
+      seaLayerGroup.clearLayers();
+      cityDetailLayerGroup.clearLayers();
+      portMarkerRefs = {};
+
+      const heading = document.getElementById('map-heading');
+      const subheading = document.getElementById('map-subheading');
+
+      // 1. TOTAL TRIP OR SEA / EMBARKATION DAY
+      const activeDay = CRUISE_DAYS.find(d => d.id === state.activeTab);
+      if (state.activeTab === 'total' || (activeDay && !activeDay.isPort)) {
+        const seaWaypoints = CRUISE_DAYS.map(d => d.coords);
+
+        // Draw 8-day Western Mediterranean sea route
+        for (let i = 0; i < seaWaypoints.length - 1; i++) {
+          addRouteSegment(seaLayerGroup, seaWaypoints[i], seaWaypoints[i + 1], {
+            color: '#0f2a44',
+            dashed: true,
+            arrowCount: 3
+          });
+        }
+
+        // Balearic Sea Day badge
+        const seaDay = CRUISE_DAYS.find(d => d.id === 'dec11');
+        if (seaDay) {
+          const seaBadge = L.divIcon({
+            className: 'transit-badge-wrapper',
+            html: `<div class="sea-label-badge">⛵ Dec 11 · At Sea</div>`,
+            iconSize: null
+          });
+          L.marker(seaDay.coords, { icon: seaBadge, interactive: false }).addTo(seaLayerGroup);
+        }
+
+        // Port markers on seaLayerGroup + city detail layers on cityDetailLayerGroup
+        CRUISE_DAYS.forEach(d => {
+          if (d.id === 'dec11' || d.id === 'dec17') return;
+          const isHighlight = activeDay && activeDay.id === d.id;
+          const pinHtml = `<div class="map-pin" style="width:${isHighlight ? 32 : 26}px; height:${isHighlight ? 32 : 26}px; background:${isHighlight ? '#d95d39' : '#0f2a44'}; color:#fff;">⚓</div>`;
+          const icon = L.divIcon({ className: '', html: pinHtml, iconSize: [30, 30], iconAnchor: [15, 15] });
+          L.marker(d.coords, { icon }).addTo(seaLayerGroup).bindPopup(`
+            <div class="text-xs">
+              <div class="font-bold text-navy">${d.title}</div>
+              <div class="text-slate-500 mt-0.5">${d.dateLabel} · ${d.portHours}</div>
+            </div>
+          `);
+
+          if (d.isPort) {
+            const ordered = getOrderedStopsForDay(d);
+            let prev = d.coords;
+            ordered.forEach((s, idx) => {
+              const t = estimateTransit(prev, [s.lat, s.lng], s.transitMode, d.id, idx === 0);
+              addRouteSegment(cityDetailLayerGroup, prev, [s.lat, s.lng], {
+                color: '#d95d39',
+                transitBadgeText: `${t.icon} ${t.short}`,
+                arrowCount: 4
+              });
+              const sIcon = L.divIcon({
+                className: '',
+                html: `<div class="map-pin" style="width:26px; height:26px; background:#d95d39; color:#fff;">${idx + 1}</div>`,
+                iconSize: [26, 26],
+                iconAnchor: [13, 13]
+              });
+              L.marker([s.lat, s.lng], { icon: sIcon }).addTo(cityDetailLayerGroup).bindPopup(`
+                <div class="text-xs">
+                  <div class="font-bold text-navy">${idx + 1}. ${s.name}</div>
+                  <div class="text-slate-500 mt-0.5">${s.durationMin}m · ${s.priceEur === 0 ? 'Free' : '€' + s.priceEur}</div>
+                </div>
+              `);
+              prev = [s.lat, s.lng];
+            });
+            if (ordered.length > 0) {
+              const ret = estimateTransit(prev, d.coords, ordered[ordered.length - 1].transitMode, d.id, true);
+              addRouteSegment(cityDetailLayerGroup, prev, d.coords, {
+                color: '#64748b',
+                dashed: true,
+                transitBadgeText: `${ret.icon} ${ret.short}`,
+                arrowCount: 2
+              });
+            }
+          }
+        });
+
+        if (state.activeTab === 'total') {
+          heading.textContent = 'Western Mediterranean Route (Dec 10–17)';
+          subheading.textContent = 'Click any port or stop to zoom · City routes appear at zoom ≥10';
+          map.fitBounds(L.latLngBounds(seaWaypoints), { padding: [36, 36] });
+        } else {
+          heading.textContent = activeDay.title;
+          subheading.textContent = `${activeDay.dateLabel} · ${activeDay.portHours}`;
+          map.setView(activeDay.coords, activeDay.id === 'dec11' ? 6 : 9);
+        }
+        updateZoomVisibility();
+        return;
+      }
+
+      // 2. INDIVIDUAL PORT DAY
+      const day = activeDay;
+      if (!day) return;
+      heading.textContent = `${day.shortName} Navigation Map`;
+      subheading.textContent = `${day.terminalName} · Real-time route arrows`;
+
+      const ordered = getOrderedStopsForDay(day);
+      const selectedMap = new Map(ordered.map((s, i) => [s.id, i + 1]));
+      const boundsPts = [day.coords];
+
+      // Cruise Terminal Anchor Marker
+      const portIcon = L.divIcon({
+        className: '',
+        html: `<div class="map-pin" style="width:32px; height:32px; background:#0f2a44; color:#fff; font-size:14px;">⚓</div>`,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
+      });
+      L.marker(day.coords, { icon: portIcon, zIndexOffset: 400 }).addTo(cityDetailLayerGroup).bindPopup(`
+        <div class="text-xs">
+          <div class="font-bold text-navy">${day.terminalName}</div>
+          <div class="text-slate-500 mt-0.5">${day.portHours} · All Aboard ${day.allAboard}</div>
+        </div>
+      `);
+
+      // Route segments between Port -> Selected Stops -> Port
+      let prevCoords = day.coords;
+      ordered.forEach((stop, idx) => {
+        const t = estimateTransit(prevCoords, [stop.lat, stop.lng], stop.transitMode, day.id, idx === 0);
+        addRouteSegment(cityDetailLayerGroup, prevCoords, [stop.lat, stop.lng], {
+          color: '#d95d39',
+          transitBadgeText: `${t.icon} ${t.short}`,
+          arrowCount: 4
+        });
+        prevCoords = [stop.lat, stop.lng];
+      });
+      if (ordered.length > 0) {
+        const ret = estimateTransit(prevCoords, day.coords, ordered[ordered.length - 1].transitMode, day.id, true);
+        addRouteSegment(cityDetailLayerGroup, prevCoords, day.coords, {
+          color: '#64748b',
+          dashed: true,
+          transitBadgeText: `${ret.icon} ${ret.short}`,
+          arrowCount: 2
+        });
+      }
+
+      // Stop Markers (Selected = Terracotta numbered, Available = Slate dot)
+      day.stops.forEach(stop => {
+        const orderNum = selectedMap.get(stop.id);
+        const isSel = Boolean(orderNum);
+        boundsPts.push([stop.lat, stop.lng]);
+
+        const pinHtml = isSel
+          ? `<div id="pin-${stop.id}" class="map-pin" style="width:28px; height:28px; background:#d95d39; color:#fff;">${orderNum}</div>`
+          : `<div id="pin-${stop.id}" class="map-pin" style="width:18px; height:18px; background:#94a3b8; color:#fff; font-size:10px;">•</div>`;
+        const sz = isSel ? 28 : 18;
+        const icon = L.divIcon({ className: '', html: pinHtml, iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2] });
+
+        const marker = L.marker([stop.lat, stop.lng], { icon, zIndexOffset: isSel ? 300 : 100 })
+          .addTo(cityDetailLayerGroup)
+          .bindPopup(`
+            <div class="text-xs max-w-[200px]">
+              <div class="font-bold text-navy">${isSel ? orderNum + '. ' : ''}${stop.name}</div>
+              <div class="text-slate-500 mt-0.5">${stop.durationMin}m · ${stop.priceEur === 0 ? 'Free' : '€' + stop.priceEur}</div>
+              <button onclick="openDetailModal('${day.id}', '${stop.id}')" class="mt-1.5 text-terracotta font-semibold hover:underline">View Details →</button>
+            </div>
+          `);
+        portMarkerRefs[stop.id] = marker;
+      });
+
+      const fitPts = ordered.length > 0 ? [day.coords, ...ordered.map(s => [s.lat, s.lng])] : boundsPts;
+      if (fitPts.length > 1) {
+        map.fitBounds(L.latLngBounds(fitPts), { padding: [44, 44], maxZoom: 15 });
+      } else {
+        map.setView(day.coords, 13);
+      }
+      updateZoomVisibility();
+    }
+
+    function resetMapView() {
+      renderMap();
+    }
+
+    function focusMapOn(lat, lng, zoom = 15, label = '') {
+      if (!map) return;
+      map.flyTo([Number(lat), Number(lng)], zoom, { duration: 0.65 });
+      if (label) {
+        L.popup({ offset: [0, -10] })
+          .setLatLng([Number(lat), Number(lng)])
+          .setContent(`<div class="text-xs font-bold text-navy">${label}</div>`)
+          .openOn(map);
+      }
+      map.once('moveend', updateZoomVisibility);
+    }
+
+    function estimateTransit(fromCoords, toCoords, preferredMode, dayId = '', isPortLeg = false) {
+      const km = haversineKm(fromCoords, toCoords);
+      if (km < 0.25) {
+        const mins = 4;
+        const short = formatTransitDuration(mins);
+        return {
+          mins, mode: 'walk', modeName: 'Walk', icon: '🚶', short,
+          costLabel: 'Free',
+          label: `${short} walk`,
+          calendarLine: `🚶 Walk · ${short} · Free`
+        };
+      }
+      if (km < 1.6 && preferredMode !== 'train' && preferredMode !== 'bus') {
+        const mins = Math.max(6, Math.round(km * 13));
+        const short = formatTransitDuration(mins);
+        return {
+          mins, mode: 'walk', modeName: 'Walk', icon: '🚶', short,
+          costLabel: 'Free',
+          label: `${short} walk`,
+          calendarLine: `🚶 Walk · ${short} · Free`
+        };
+      }
+      if (km > 35) {
+        const mins = Math.round(km * 1.15);
+        const mode = preferredMode === 'bus' ? 'bus' : 'train';
+        const icon = TRANSIT_ICONS[mode] || '🚆';
+        const short = formatTransitDuration(mins);
+        const modeName = mode === 'bus' ? 'Coach Bus' : 'Train';
+        const costLabel = mode === 'bus' ? 'Included' : '~€10';
+        return {
+          mins, mode, modeName, icon, short,
+          costLabel,
+          label: `~${short} ${mode}`,
+          calendarLine: `${icon} ${modeName} · ${short} · ${costLabel}`
+        };
+      }
+      const mode = preferredMode && preferredMode !== 'walk' ? preferredMode : (km > 5 ? 'taxi' : 'metro');
+      const icon = TRANSIT_ICONS[mode] || '🚕';
+      const mins = Math.max(10, Math.min(40, Math.round(km * 2.4 + 7)));
+      const short = formatTransitDuration(mins);
+
+      let modeName = mode.charAt(0).toUpperCase() + mode.slice(1);
+      let costLabel = '~€15';
+      if (mode === 'taxi') {
+        if (dayId === 'dec13' && isPortLeg) costLabel = '~€18';
+        else if (dayId === 'dec14' && isPortLeg) costLabel = '~€25';
+        else if (dayId === 'dec12' && isPortLeg) costLabel = '~€15';
+        else costLabel = km > 4 ? '~€14' : '~€10';
+      } else if (mode === 'metro') {
+        costLabel = '€2.55';
+      } else if (mode === 'bus') {
+        if (dayId === 'dec13' && isPortLeg) { modeName = 'Portbus'; costLabel = '€5 RT'; }
+        else if (dayId === 'dec16' && isPortLeg) { modeName = 'Shuttle + Bus'; costLabel = '~€7'; }
+        else costLabel = '~€2';
+      } else if (mode === 'shuttle') {
+        modeName = 'Shuttle';
+        costLabel = isPortLeg ? 'Included' : '~€6';
+      } else if (mode === 'train') {
+        costLabel = '~€6';
+      }
+
+      return {
+        mins, mode, modeName, icon, short,
+        costLabel,
+        label: `~${short} ${mode}`,
+        calendarLine: `${icon} ${modeName} · ${short} · ${costLabel}`
+      };
+    }
+
+    // Real-time 60fps geographic SVG arrows (no clipping during drag!) + midpoint transit badge
+    function addRouteSegment(targetGroup, from, to, options = {}) {
+      const { color = '#d95d39', dashed = false, transitBadgeText = '', arrowCount = 4 } = options;
+
+      L.polyline([from, to], {
+        color,
+        weight: 3,
+        opacity: 0.88,
+        dashArray: dashed ? '7, 7' : null,
+        renderer: svgRenderer
+      }).addTo(targetGroup);
+
+      const angle = calcBearing(from, to);
+      // Evenly spread arrows, leaving 0.5 midpoint clear if transit badge is present
+      const fractions = transitBadgeText
+        ? (arrowCount >= 4 ? [0.18, 0.34, 0.66, 0.82] : [0.24, 0.76])
+        : [0.2, 0.4, 0.6, 0.8];
+
+      fractions.forEach(f => {
+        const pt = [from[0] + (to[0] - from[0]) * f, from[1] + (to[1] - from[1]) * f];
+        const arrowIcon = L.divIcon({
+          className: '',
+          html: `<div style="transform: rotate(${angle}deg); width: 18px; height: 18px; display:flex; align-items:center; justify-content:center; pointer-events:none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="${color}" stroke="#ffffff" stroke-width="1.8">
+              <path d="M12 2L20 20L12 15.5L4 20L12 2Z"/>
+            </svg>
+          </div>`,
+          iconSize: [18, 18],
+          iconAnchor: [9, 9]
+        });
+        L.marker(pt, { icon: arrowIcon, interactive: false }).addTo(targetGroup);
+      });
+
+      if (transitBadgeText) {
+        const mid = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+        const badgeIcon = L.divIcon({
+          className: 'transit-badge-wrapper',
+          html: `<div class="transit-badge">${transitBadgeText}</div>`,
+          iconSize: null
+        });
+        L.marker(mid, { icon: badgeIcon, interactive: false, zIndexOffset: 250 }).addTo(targetGroup);
+      }
+    }
+
+    // =========================================================================
+    // 5. CALENDAR TIMELINE & SMART OVERLAP ENGINE
+    // =========================================================================
+    function parseTimeToMin(str) {
+      const [h, m] = str.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function formatMinToTime(mins) {
+      const h = Math.floor(mins / 60) % 24;
+      const m = Math.round(mins % 60);
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function getOrderedStopsForDay(day) {
+      const ids = state.selections[day.id] || [];
+      let stops = ids.map(id => day.stops.find(s => s.id === id)).filter(Boolean);
+      if (state.recommendedOrder && stops.length > 1) {
+        stops = [...stops].sort((a, b) => a.preferredStartMin - b.preferredStartMin);
+      }
+      return stops;
+    }
+
+    function buildCalendarSchedule(day) {
+      const stops = getOrderedStopsForDay(day);
+      const dockMin = parseTimeToMin(day.dockTime);
+      const allAboardMin = parseTimeToMin(day.allAboard);
+      const departMin = parseTimeToMin(day.departTime);
+
+      const blocks = [];
+      const overlaps = [];
+      const warnings = [];
+
+      // 1. Disembarkation block (30 min)
+      let cursor = dockMin + 30;
+      blocks.push({
+        type: 'ship',
+        start: dockMin,
+        end: cursor,
+        title: 'Ship Docks & Disembarkation',
+        sub: day.terminalName
+      });
+
+      // 2. Place each stop & transit leg
+      let prevCoords = day.coords;
+      let prevName = day.terminalName;
+      const placedStops = [];
+
+      stops.forEach((stop, idx) => {
+        const transit = estimateTransit(prevCoords, [stop.lat, stop.lng], stop.transitMode, day.id, idx === 0);
+        const tStart = cursor;
+        const tEnd = tStart + transit.mins;
+
+        blocks.push({
+          type: 'transit',
+          start: tStart,
+          end: tEnd,
+          title: transit.calendarLine,
+          sub: idx === 0 ? 'From cruise port' : 'Between stops',
+          dayId: day.id,
+          fromName: prevName,
+          toName: stop.name,
+          fromCoords: prevCoords,
+          toCoords: [stop.lat, stop.lng],
+          transit
+        });
+
+        // Fixed stops anchor to their preferredStartMin (even if earlier than cursor, revealing an overlap!)
+        let sStart;
+        if (stop.overlapType === 'fixed') {
+          sStart = stop.preferredStartMin;
+        } else {
+          sStart = Math.max(tEnd, state.recommendedOrder ? stop.preferredStartMin : tEnd);
+        }
+        const sEnd = sStart + stop.durationMin;
+
+        const stopBlock = {
+          type: 'stop',
+          stop,
+          index: idx,
+          totalStops: stops.length,
+          start: sStart,
+          end: sEnd,
+          title: stop.name,
+          sub: `${stop.durationMin}m · ${stop.priceEur === 0 ? 'Free' : '€' + stop.priceEur}`
+        };
+        blocks.push(stopBlock);
+        placedStops.push(stopBlock);
+
+        cursor = Math.max(cursor, sEnd);
+        prevCoords = [stop.lat, stop.lng];
+        prevName = stop.name;
+      });
+
+      // 3. Return transit to port
+      if (stops.length > 0) {
+        const retTransit = estimateTransit(prevCoords, day.coords, stops[stops.length - 1].transitMode, day.id, true);
+        blocks.push({
+          type: 'transit',
+          start: cursor,
+          end: cursor + retTransit.mins,
+          title: `${retTransit.icon} Return (${retTransit.modeName}) · ${retTransit.short} · ${retTransit.costLabel}`,
+          sub: 'Back to MSC Sinfonia',
+          dayId: day.id,
+          fromName: prevName,
+          toName: day.terminalName,
+          fromCoords: prevCoords,
+          toCoords: day.coords,
+          transit: retTransit
+        });
+        cursor += retTransit.mins;
+      }
+
+      // 4. All-Aboard 60-min safety buffer
+      blocks.push({
+        type: 'buffer',
+        start: allAboardMin,
+        end: departMin,
+        title: 'All-Aboard Safety Buffer',
+        sub: `Onboard by ${day.allAboard} · Sails ${day.departTime}`
+      });
+
+      // 5. Smart Overlap Detection (Pairwise Stop Collisions + Buffer Overrun)
+      for (let i = 0; i < placedStops.length; i++) {
+        for (let j = i + 1; j < placedStops.length; j++) {
+          const a = placedStops[i], b = placedStops[j];
+          const ovStart = Math.max(a.start, b.start);
+          const ovEnd = Math.min(a.end, b.end);
+          if (ovStart < ovEnd) {
+            const isHard = a.stop.overlapType === 'fixed' && b.stop.overlapType === 'fixed';
+            overlaps.push({
+              start: ovStart,
+              end: ovEnd,
+              severity: isHard ? 'hard' : 'soft',
+              label: isHard
+                ? `Hard Conflict (${formatMinToTime(ovStart)}–${formatMinToTime(ovEnd)})`
+                : `Overlappable (${formatMinToTime(ovStart)}–${formatMinToTime(ovEnd)})`
+            });
+            warnings.push({
+              severity: isHard ? 'hard' : 'soft',
+              text: isHard
+                ? `Hard Conflict: "${a.stop.name}" & "${b.stop.name}" are both fixed non-overlappable events (${formatMinToTime(ovStart)}–${formatMinToTime(ovEnd)}).`
+                : `Soft/Overlappable Conflict: "${a.stop.name}" & "${b.stop.name}" overlap (${formatMinToTime(ovStart)}–${formatMinToTime(ovEnd)}), but dining/self-guided stops can be shifted or combined.`
+            });
+          }
+        }
+      }
+
+      if (cursor > allAboardMin) {
+        overlaps.push({
+          start: allAboardMin,
+          end: Math.min(departMin, cursor),
+          severity: 'hard',
+          label: `Past All-Aboard (${formatMinToTime(allAboardMin)})`
+        });
+        warnings.push({
+          severity: 'hard',
+          text: `Hard Conflict: Your day runs until ${formatMinToTime(cursor)}, cutting into the ${day.allAboard} All-Aboard safety buffer!`
+        });
+      }
+
+      return { blocks, stops, overlaps, warnings, dockMin, departMin };
+    }
+
+    // =========================================================================
+    // 6. RENDERING FUNCTIONS
+    // =========================================================================
+    function renderAll() {
+      renderHeaderBudget();
+      renderNavTabs();
+      renderLeftColumn();
+      renderRightColumn();
+      renderMap();
+
+      const day = CRUISE_DAYS.find(d => d.id === state.activeTab);
+      if (day && day.isPort) hydrateDayPhotos(day);
+    }
+
+    function renderHeaderBudget() {
+      let totalCost = 0, totalStops = 0;
+      CRUISE_DAYS.filter(d => d.isPort).forEach(day => {
+        (state.selections[day.id] || []).forEach(id => {
+          const s = day.stops.find(x => x.id === id);
+          if (s) { totalCost += s.priceEur; totalStops++; }
+        });
+      });
+      document.getElementById('header-budget').textContent = `€${totalCost.toLocaleString()} · ${totalStops} stops`;
+    }
+
+    function renderNavTabs() {
+      const tabs = [
+        { id: 'total', label: 'Total Trip' },
+        ...CRUISE_DAYS.map(d => ({ id: d.id, label: d.tabLabel }))
+      ];
+      document.getElementById('nav-tabs').innerHTML = tabs.map(t => {
+        const active = state.activeTab === t.id;
+        return `
+          <button onclick="selectTab('${t.id}')"
+            class="shrink-0 px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
+              active ? 'bg-navy text-white shadow-xs' : 'text-slate-600 hover:bg-white hover:text-navy'
+            }">
+            ${t.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderLeftColumn() {
+      const day = CRUISE_DAYS.find(d => d.id === state.activeTab);
+      const timelineCard = document.getElementById('timeline-card');
+      const scorecardCard = document.getElementById('scorecard-card');
+
+      if (!day || !day.isPort) {
+        timelineCard.classList.add('hidden');
+        scorecardCard.classList.add('hidden');
+        return;
+      }
+
+      timelineCard.classList.remove('hidden');
+      scorecardCard.classList.remove('hidden');
+      document.getElementById('recommended-toggle').checked = state.recommendedOrder;
+
+      const { blocks, stops, overlaps, warnings, dockMin, departMin } = buildCalendarSchedule(day);
+      document.getElementById('timeline-subtitle').textContent = `${day.portHours} · ${stops.length} stop${stops.length === 1 ? '' : 's'} scheduled`;
+
+      // Warnings banner
+      const warnEl = document.getElementById('timeline-warning');
+      if (warnings.length > 0) {
+        warnEl.classList.remove('hidden');
+        warnEl.innerHTML = warnings.map(w => `
+          <div class="flex items-start gap-2">
+            <span class="shrink-0 font-bold ${w.severity === 'hard' ? 'text-red-700' : 'text-amber-700'}">${w.severity === 'hard' ? '⛔' : '⚠️'}</span>
+            <span>${w.text}</span>
+          </div>
+        `).join('');
+      } else {
+        warnEl.classList.add('hidden');
+      }
+
+      // Proportional Vertical Calendar Grid (~0.95px per minute)
+      const PX_PER_MIN = 0.95;
+      const startHour = Math.floor(dockMin / 60);
+      const endHour = Math.ceil(departMin / 60);
+      const gridStartMin = startHour * 60;
+      const totalHeight = (endHour - startHour) * 60 * PX_PER_MIN;
+
+      // Hour ruler lines
+      let hourLinesHtml = '';
+      for (let h = startHour; h <= endHour; h++) {
+        const top = (h * 60 - gridStartMin) * PX_PER_MIN;
+        hourLinesHtml += `
+          <div class="absolute left-0 right-0 flex items-start pointer-events-none" style="top:${top}px;">
+            <span class="w-11 text-[10px] font-semibold text-slate-400 -mt-1.5 select-none">${String(h).padStart(2, '0')}:00</span>
+            <div class="flex-1 border-t border-slate-100"></div>
+          </div>
+        `;
+      }
+
+      // Proportional event blocks
+      currentDayTransitBlocks = [];
+      const blocksHtml = blocks.map(b => {
+        const top = Math.max(0, (b.start - gridStartMin) * PX_PER_MIN);
+        const height = Math.max(20, (b.end - b.start) * PX_PER_MIN);
+
+        if (b.type === 'ship' || b.type === 'buffer') {
+          return `
+            <div class="absolute left-12 right-1 rounded-md px-2 py-1 text-[11px] border ${
+              b.type === 'buffer'
+                ? 'bg-slate-100 border-slate-300 border-dashed text-slate-700'
+                : 'bg-navy/10 border-navy/25 text-navy'
+            } overflow-hidden" style="top:${top}px; height:${height}px;">
+              <div class="font-bold truncate leading-tight">${b.title}</div>
+              ${height >= 34 ? `<div class="text-[10px] opacity-75 truncate">${b.sub}</div>` : ''}
+            </div>
+          `;
+        }
+
+        if (b.type === 'transit') {
+          const tIdx = currentDayTransitBlocks.length;
+          currentDayTransitBlocks.push(b);
+          return `
+            <button type="button" onclick="openTransitModal(${tIdx})"
+              class="absolute left-12 right-1 rounded px-2 flex items-center justify-between gap-1.5 text-left text-[10px] font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 hover:border-navy/40 border border-slate-200/90 transition cursor-pointer"
+              style="top:${top}px; height:${Math.max(18, height)}px;" title="Click for transit & safety guide">
+              <span class="truncate">${b.title}</span>
+              <span class="text-slate-400 hover:text-navy shrink-0 text-[11px]" aria-hidden="true">ⓘ</span>
+            </button>
+          `;
+        }
+
+        // Stop block
+        const canReorder = !state.recommendedOrder;
+        const isFixed = b.stop.overlapType === 'fixed';
+        return `
+          <div class="absolute left-12 right-1 rounded-lg px-2.5 py-1.5 border-l-4 ${
+            isFixed ? 'bg-terracotta-soft border-terracotta' : 'bg-amber-50/70 border-amber-500'
+          } border border-slate-200 shadow-2xs overflow-hidden flex items-start justify-between gap-1.5 z-10 cursor-pointer hover:shadow-sm transition"
+            style="top:${top}px; height:${Math.max(40, height)}px;"
+            onclick="openStopAndFocus('${day.id}', '${b.stop.id}')">
+            <div class="min-w-0">
+              <div class="text-[10px] font-bold text-terracotta leading-tight">
+                ${formatMinToTime(b.start)}–${formatMinToTime(b.end)} · ${isFixed ? 'Fixed' : 'Flexible'}
+              </div>
+              <div class="text-xs font-bold text-navy truncate leading-snug">${b.index + 1}. ${b.title}</div>
+              ${height >= 56 ? `<div class="text-[10px] text-slate-500 truncate">${b.sub}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-0.5 shrink-0" onclick="event.stopPropagation()">
+              ${canReorder ? `
+                <button onclick="moveStop('${day.id}', ${b.index}, -1)" ${b.index === 0 ? 'disabled' : ''} class="w-5 h-5 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 text-[10px]" title="Move Up">↑</button>
+                <button onclick="moveStop('${day.id}', ${b.index}, 1)" ${b.index === b.totalStops - 1 ? 'disabled' : ''} class="w-5 h-5 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30 text-[10px]" title="Move Down">↓</button>
+              ` : ''}
+              <button onclick="toggleStop('${day.id}', '${b.stop.id}')" class="w-5 h-5 rounded bg-white border border-slate-200 text-slate-400 hover:text-red-600 text-xs leading-none" title="Remove">×</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Red Overlap Highlight Bands directly on the Calendar
+      const overlapsHtml = overlaps.map(ov => {
+        const top = Math.max(0, (ov.start - gridStartMin) * PX_PER_MIN);
+        const height = Math.max(20, (ov.end - ov.start) * PX_PER_MIN);
+        return `
+          <div class="absolute left-12 right-1 rounded-md overlap-stripe z-20 pointer-events-none flex items-center justify-center px-2"
+            style="top:${top}px; height:${height}px;">
+            <span class="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-xs truncate">
+              ${ov.label}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('timeline-body').innerHTML = `
+        <div class="relative w-full" style="height:${totalHeight + 16}px;">
+          ${hourLinesHtml}
+          ${blocksHtml}
+          ${overlapsHtml}
+        </div>
+      `;
+
+      // Compact Scorecard
+      const sc = day.scorecard;
+      const dayCost = stops.reduce((sum, s) => sum + s.priceEur, 0);
+      document.getElementById('score-price-text').textContent = `Price Tier: ${sc.price}`;
+      document.getElementById('score-safety').textContent = `${sc.safety}/5`;
+      document.getElementById('bar-safety').style.width = `${(sc.safety / 5) * 100}%`;
+      document.getElementById('score-english').textContent = `${sc.english}/5`;
+      document.getElementById('bar-english').style.width = `${(sc.english / 5) * 100}%`;
+      document.getElementById('score-transit').textContent = `${sc.transit}/5`;
+      document.getElementById('bar-transit').style.width = `${(sc.transit / 5) * 100}%`;
+      document.getElementById('score-day-cost').textContent = `€${dayCost}`;
+      document.getElementById('score-transit-note').textContent = day.portTransitNote;
+    }
+
+    function renderRightColumn() {
+      const container = document.getElementById('right-content');
+
+      // TOTAL TRIP TAB
+      if (state.activeTab === 'total') {
+        container.innerHTML = `
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <h2 class="font-serif text-2xl font-bold text-navy">Total Trip Overview (Dec 10–17)</h2>
+            <p class="text-sm text-slate-500 mt-1">Click any port or stop to fly the map directly to it. Zoom in (≥10) on any city to reveal street-level routes and orange stop pins.</p>
+          </div>
+          <div class="space-y-4">
+            ${CRUISE_DAYS.map(day => {
+              if (!day.isPort) {
+                return `
+                  <div class="bg-white rounded-xl border border-slate-200 p-4 flex items-center justify-between gap-4 cursor-pointer hover:border-navy/40 transition"
+                    onclick="focusMapOn(${day.coords[0]}, ${day.coords[1]}, 7, '${day.title.replace(/'/g, "\\'")}')">
+                    <div>
+                      <div class="text-xs font-semibold text-slate-400">${day.dateLabel} · ${day.portHours}</div>
+                      <h3 class="font-serif text-base font-bold text-navy mt-0.5">${day.title}</h3>
+                      <p class="text-xs text-slate-500 mt-0.5">No city exploration scheduled.</p>
+                    </div>
+                    <button onclick="event.stopPropagation(); selectTab('${day.id}')" class="text-xs font-semibold text-navy hover:underline shrink-0">Details →</button>
+                  </div>
+                `;
+              }
+              const stops = getOrderedStopsForDay(day);
+              const dayCost = stops.reduce((s, x) => s + x.priceEur, 0);
+              return `
+                <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+                  <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div class="cursor-pointer" onclick="focusMapOn(${day.coords[0]}, ${day.coords[1]}, 12, '${day.title.replace(/'/g, "\\'")}')">
+                      <div class="text-xs font-semibold text-terracotta">${day.dateLabel} · ${day.portHours}</div>
+                      <h3 class="font-serif text-xl font-bold text-navy hover:underline">${day.title}</h3>
+                      <div class="text-xs text-slate-500 mt-0.5">${stops.length} selected stop${stops.length === 1 ? '' : 's'} · €${dayCost} est.</div>
+                    </div>
+                    <button onclick="selectTab('${day.id}')" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-navy hover:bg-alabaster transition">
+                      Plan Day →
+                    </button>
+                  </div>
+
+                  ${stops.length === 0 ? `
+                    <p class="text-xs text-slate-400 italic">No stops selected yet for ${day.shortName}.</p>
+                  ` : `
+                    <div class="divide-y divide-slate-100">
+                      ${stops.map((s, idx) => `
+                        <div class="py-2.5 flex items-center justify-between gap-3 hover:bg-alabaster -mx-2 px-2 rounded-lg cursor-pointer transition"
+                          onclick="focusMapOn(${s.lat}, ${s.lng}, 15, '${s.name.replace(/'/g, "\\'")}')">
+                          <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-6 h-6 rounded-full bg-terracotta text-white text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                            <div class="min-w-0">
+                              <div class="text-sm font-semibold text-navy truncate">${s.name}</div>
+                              <div class="text-xs text-slate-500">${s.durationMin}m · ${s.priceEur === 0 ? 'Free' : '€' + s.priceEur} · ${s.bestTimeLabel}</div>
+                            </div>
+                          </div>
+                          <span class="text-xs text-slate-400 shrink-0">Zoom ↗</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  `}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      // SHIP / TRAVEL DAY
+      const day = CRUISE_DAYS.find(d => d.id === state.activeTab);
+      if (!day.isPort) {
+        container.innerHTML = `
+          <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">${day.dateLabel} · ${day.portHours}</div>
+              <h2 class="font-serif text-2xl font-bold text-navy mt-1">${day.title}</h2>
+              <p class="text-sm text-slate-600 mt-2 leading-relaxed">${day.summary}</p>
+            </div>
+            <div class="border-t border-slate-100 pt-4 space-y-2.5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-navy">Cruise Logistics</h3>
+              ${day.notes.map(n => `
+                <p class="text-sm text-slate-600 flex items-start gap-2.5 leading-relaxed">
+                  <span class="text-terracotta font-bold">•</span>
+                  <span>${n}</span>
+                </p>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // PORT DAY VIEW
+      const selectedIds = new Set(state.selections[day.id] || []);
+      container.innerHTML = `
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-terracotta">${day.dateLabel} · Port ${day.portHours} · All Aboard ${day.allAboard}</div>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-navy mt-0.5">${day.title}</h2>
+            </div>
+            <div class="flex bg-alabaster p-1 rounded-lg border border-slate-200 text-xs font-semibold">
+              <button onclick="setPortSubTab('stops')" class="px-3.5 py-1.5 rounded-md transition ${state.portSubTab === 'stops' ? 'bg-white text-navy shadow-xs' : 'text-slate-500 hover:text-navy'}">
+                Excursions &amp; Stops
+              </button>
+              <button onclick="setPortSubTab('tips')" class="px-3.5 py-1.5 rounded-md transition ${state.portSubTab === 'tips' ? 'bg-white text-navy shadow-xs' : 'text-slate-500 hover:text-navy'}">
+                First-Timer City Tips
+              </button>
+            </div>
+          </div>
+        </div>
+
+        ${state.portSubTab === 'stops' ? renderStopsList(day, selectedIds) : renderCityTips(day)}
+      `;
+    }
+
+    function renderStopsList(day, selectedIds) {
+      const { blocks, dockMin, departMin } = buildCalendarSchedule(day);
+      const allAboardMin = parseTimeToMin(day.allAboard);
+      const totalSpan = Math.max(60, departMin - dockMin);
+      const scheduledStops = blocks.filter(b => b.type === 'stop');
+
+      const pct = (min) => Math.max(0, Math.min(100, ((min - dockMin) / totalSpan) * 100));
+      const allAboardPct = pct(allAboardMin);
+      const midHourMin = Math.round((dockMin + departMin) / 120) * 60;
+      const lateHourMin = allAboardMin - 60;
+
+      return `
+        <div class="space-y-3.5">
+          ${day.stops.map(stop => {
+            const isAdded = selectedIds.has(stop.id);
+            const cached = wikiPhotoCache[stop.id];
+            const thumb = (cached && cached[0]) ? cached[0] : stop.fallbackImg;
+            const photoCount = cached ? cached.length : 1;
+            const ratingInfo = STOP_RATINGS[stop.id] || { stars: '4.7', count: '1.2k' };
+            const isFixed = stop.overlapType === 'fixed';
+
+            // Determine this stop's active window on the mini timeline
+            const placed = scheduledStops.find(b => b.stop.id === stop.id);
+            const evStart = placed ? placed.start : stop.preferredStartMin;
+            const evEnd = placed ? placed.end : (stop.preferredStartMin + stop.durationMin);
+
+            // Detect overlaps against OTHER selected stops on this day
+            const cardOverlaps = [];
+            scheduledStops.forEach(other => {
+              if (other.stop.id === stop.id) return;
+              const ovStart = Math.max(evStart, other.start);
+              const ovEnd = Math.min(evEnd, other.end);
+              if (ovStart < ovEnd) {
+                const isHard = isFixed && other.stop.overlapType === 'fixed';
+                cardOverlaps.push({
+                  start: ovStart,
+                  end: ovEnd,
+                  severity: isHard ? 'hard' : 'soft',
+                  otherName: other.stop.name
+                });
+              }
+            });
+
+            // Open window background bar
+            const openStartPct = stop.openWindow ? pct(stop.openWindow[0]) : 0;
+            const openEndPct = stop.openWindow ? pct(stop.openWindow[1]) : 100;
+            const evStartPct = pct(evStart);
+            const evWidthPct = Math.max(3, pct(evEnd) - evStartPct);
+
+            return `
+              <article onclick="openStopAndFocus('${day.id}', '${stop.id}')"
+                class="bg-white rounded-xl border ${isAdded ? 'border-terracotta ring-1 ring-terracotta/20' : 'border-slate-200 hover:border-navy/40'} p-4 shadow-sm transition cursor-pointer">
+                <div class="flex flex-col sm:flex-row gap-4">
+                  <!-- Left: Crisp Photo Thumbnail -->
+                  <div class="relative w-full sm:w-[124px] h-40 sm:h-[112px] rounded-lg overflow-hidden bg-slate-100 shrink-0">
+                    <img id="card-img-${stop.id}" src="${thumb}" alt="${stop.name}" onerror="handleImgError(this)"
+                      class="w-full h-full object-cover object-center" loading="lazy" />
+                    <span id="card-photo-count-${stop.id}" class="${photoCount > 1 ? '' : 'hidden'} absolute bottom-1.5 right-1.5 bg-slate-900/75 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded">
+                      📷 ${photoCount}
+                    </span>
+                  </div>
+
+                  <!-- Right: Editorial Header, Meta, Description -->
+                  <div class="flex-1 min-w-0 flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <h3 class="font-serif text-base sm:text-lg font-bold text-navy leading-snug">${stop.name}</h3>
+                            <span class="inline-flex items-center gap-0.5 text-xs font-bold text-amber-600 shrink-0">
+                              ★ ${ratingInfo.stars} <span class="font-normal text-slate-400">(${ratingInfo.count})</span>
+                            </span>
+                          </div>
+                          <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                            <span class="font-semibold text-slate-700">${stop.category}</span>
+                            <span>·</span>
+                            <span>${formatTransitDuration(stop.durationMin)}</span>
+                            <span>·</span>
+                            <span class="${isFixed ? 'text-navy font-semibold' : 'text-teal-700 font-medium'}">${isFixed ? 'Fixed time' : 'Flexible / Overlappable'}</span>
+                            <span>·</span>
+                            <span>${stop.dayOfWeekNote}</span>
+                          </div>
+                        </div>
+
+                        <div class="flex items-center gap-2.5 shrink-0">
+                          <span class="text-sm font-bold text-navy">${stop.priceEur === 0 ? 'Free' : '€' + stop.priceEur}</span>
+                          <button onclick="event.stopPropagation(); toggleStop('${day.id}', '${stop.id}')"
+                            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                              isAdded ? 'bg-terracotta text-white hover:bg-terracotta-dark' : 'bg-navy text-white hover:bg-navy-dark'
+                            }">
+                            ${isAdded ? '✓ Added' : '+ Add'}
+                          </button>
+                        </div>
+                      </div>
+
+                      <p class="text-xs sm:text-sm text-slate-600 mt-2 line-clamp-2 leading-relaxed">${stop.summary}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Bottom: Mini Day Timeline Bar -->
+                <div class="mt-3.5 pt-3 border-t border-slate-100">
+                  <div class="flex items-center justify-between text-[11px] mb-1.5 gap-2">
+                    <span class="font-medium text-slate-600 truncate">
+                      ${isAdded ? 'Scheduled' : 'Recommended'}: <strong class="text-navy">${formatMinToTime(evStart)}–${formatMinToTime(evEnd)}</strong>
+                    </span>
+                    ${cardOverlaps.length > 0 ? `
+                      <span class="font-semibold shrink-0 ${cardOverlaps.some(o => o.severity === 'hard') ? 'text-red-600' : 'text-orange-600'}">
+                        ⚠ Overlaps ${formatMinToTime(cardOverlaps[0].start)}–${formatMinToTime(cardOverlaps[0].end)}
+                      </span>
+                    ` : `
+                      <span class="text-slate-400 shrink-0">${stop.bestTimeLabel}</span>
+                    `}
+                  </div>
+
+                  <!-- Timeline Track -->
+                  <div class="relative h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <!-- Available / Open Window -->
+                    <div class="absolute top-0 bottom-0 bg-slate-200/90 rounded-full"
+                      style="left:${openStartPct}%; width:${Math.max(2, openEndPct - openStartPct)}%;"></div>
+
+                    <!-- Event Window (Navy for Fixed, Teal for Flexible) -->
+                    <div class="absolute top-0 bottom-0 rounded-full ${isFixed ? 'bg-navy' : 'bg-teal-600'}"
+                      style="left:${evStartPct}%; width:${evWidthPct}%;"></div>
+
+                    <!-- Exact Overlap Segments -->
+                    ${cardOverlaps.map(ov => {
+                      const ovLeft = pct(ov.start);
+                      const ovWidth = Math.max(2, pct(ov.end) - ovLeft);
+                      return `<div class="absolute top-0 bottom-0 rounded-full z-10 ${ov.severity === 'hard' ? 'card-overlap-hard' : 'card-overlap-soft'}"
+                        style="left:${ovLeft}%; width:${ovWidth}%;"></div>`;
+                    }).join('')}
+
+                    <!-- All-Aboard Marker -->
+                    <div class="absolute top-0 bottom-0 w-0.5 bg-terracotta z-20" style="left:${allAboardPct}%;" title="All Aboard ${day.allAboard}"></div>
+                  </div>
+
+                  <!-- Subtle Hour Markers -->
+                  <div class="relative h-3.5 mt-1 text-[10px] text-slate-400 select-none">
+                    <span class="absolute left-0">${day.dockTime}</span>
+                    <span class="absolute -translate-x-1/2" style="left:${pct(midHourMin)}%;">${formatMinToTime(midHourMin)}</span>
+                    <span class="absolute -translate-x-1/2 hidden sm:inline" style="left:${pct(lateHourMin)}%;">${formatMinToTime(lateHourMin)}</span>
+                    <span class="absolute -translate-x-1/2 text-terracotta font-semibold" style="left:${allAboardPct}%;">All Aboard</span>
+                    <span class="absolute right-0">${day.departTime}</span>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function formatTipTextWithClickableLocations(text) {
+      // Syntax: {loc:lat,lng,Label}
+      return text.replace(/\{loc:([^,]+),([^,]+),([^}]+)\}/g, (_, lat, lng, label) => {
+        const safeLabel = label.replace(/'/g, "\\'");
+        return `<button type="button" class="tip-loc-btn" onclick="focusMapOn(${lat}, ${lng}, 15, '${safeLabel}')">📍 ${label}</button>`;
+      });
+    }
+
+    function renderCityTips(day) {
+      return `
+        <div class="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+          <div>
+            <h3 class="font-serif text-xl font-bold text-navy">First-Timer Tips &amp; Tricks for ${day.shortName}</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Click any underlined 📍 location to zoom the map straight to it.</p>
+          </div>
+          <div class="divide-y divide-slate-100 space-y-4">
+            ${day.tips.map((tip, idx) => `
+              <div class="${idx > 0 ? 'pt-4' : ''}">
+                <h4 class="text-sm font-bold text-navy mb-1">${tip.title}</h4>
+                <p class="text-sm text-slate-600 leading-relaxed">${formatTipTextWithClickableLocations(tip.text)}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. STOP DETAIL MODAL (MULTI-PHOTO GALLERY + FULLSCREEN LIGHTBOX + ADDRESS)
+    // =========================================================================
+    let modalGalleryPhotos = [];
+    let modalGalleryIdx = 0;
+    let modalGalleryCaption = '';
+
+    function openStopAndFocus(dayId, stopId) {
+      const day = CRUISE_DAYS.find(d => d.id === dayId);
+      const stop = day?.stops.find(s => s.id === stopId);
+      if (!stop) return;
+
+      // Immediately fly map to stop & pulse marker
+      if (map) {
+        map.flyTo([stop.lat, stop.lng], 15, { duration: 0.6 });
+        const pinEl = document.getElementById(`pin-${stop.id}`);
+        if (pinEl) {
+          pinEl.classList.remove('map-pin-pulse');
+          void pinEl.offsetWidth;
+          pinEl.classList.add('map-pin-pulse');
+        }
+        if (portMarkerRefs[stop.id]) portMarkerRefs[stop.id].openPopup();
+      }
+
+      openDetailModal(dayId, stopId);
+    }
+
+    function openDetailModal(dayId, stopId) {
+      const day = CRUISE_DAYS.find(d => d.id === dayId);
+      const stop = day?.stops.find(s => s.id === stopId);
+      if (!stop) return;
+
+      const isAdded = (state.selections[dayId] || []).includes(stopId);
+      modalGalleryPhotos = wikiPhotoCache[stop.id] || [stop.fallbackImg];
+      modalGalleryIdx = 0;
+      modalGalleryCaption = stop.name;
+
+      renderModalContent(day, stop, isAdded);
+      document.getElementById('detail-modal').classList.remove('hidden');
+
+      // Ensure full Wikimedia gallery is fetched if not yet cached
+      if (!wikiPhotoCache[stop.id]) {
+        fetchWikiPhotosForStop(stop).then(photos => {
+          modalGalleryPhotos = photos;
+          renderModalGalleryOnly(stop.name);
+        });
+      }
+    }
+
+    function renderModalGalleryOnly(altText) {
+      const hero = document.getElementById('modal-hero-img');
+      const strip = document.getElementById('modal-thumb-strip');
+      const counter = document.getElementById('modal-photo-counter');
+      if (hero && modalGalleryPhotos[modalGalleryIdx]) {
+        hero.dataset.fallbackApplied = '0';
+        hero.src = modalGalleryPhotos[modalGalleryIdx];
+      }
+      if (counter) counter.textContent = `${modalGalleryIdx + 1} / ${modalGalleryPhotos.length}`;
+      if (strip) {
+        strip.innerHTML = modalGalleryPhotos.map((url, i) => `
+          <button onclick="setModalPhoto(${i})" class="w-16 h-11 rounded-md overflow-hidden border-2 shrink-0 transition ${i === modalGalleryIdx ? 'border-terracotta' : 'border-slate-200 hover:border-navy'}">
+            <img src="${url}" alt="${altText}" onerror="handleImgError(this)" class="w-full h-full object-cover" />
+          </button>
+        `).join('');
+      }
+    }
+
+    function setModalPhoto(idx) {
+      if (!modalGalleryPhotos.length) return;
+      modalGalleryIdx = (idx + modalGalleryPhotos.length) % modalGalleryPhotos.length;
+      renderModalGalleryOnly(modalGalleryCaption || 'Stop photo');
+    }
+
+    function openPhotoLightbox() {
+      if (!modalGalleryPhotos.length) return;
+      updateLightboxImage();
+      document.getElementById('photo-lightbox').classList.remove('hidden');
+    }
+
+    function closePhotoLightbox() {
+      document.getElementById('photo-lightbox').classList.add('hidden');
+    }
+
+    function stepLightboxPhoto(delta) {
+      if (!modalGalleryPhotos.length) return;
+      modalGalleryIdx = (modalGalleryIdx + delta + modalGalleryPhotos.length) % modalGalleryPhotos.length;
+      renderModalGalleryOnly(modalGalleryCaption || 'Stop photo');
+      updateLightboxImage();
+    }
+
+    function updateLightboxImage() {
+      const img = document.getElementById('lightbox-img');
+      const cap = document.getElementById('lightbox-caption');
+      const cnt = document.getElementById('lightbox-counter');
+      if (img) {
+        img.dataset.fallbackApplied = '0';
+        img.src = modalGalleryPhotos[modalGalleryIdx];
+        img.alt = modalGalleryCaption || 'Stop photo';
+      }
+      if (cap) cap.textContent = modalGalleryCaption || 'Photo';
+      if (cnt) cnt.textContent = `${modalGalleryIdx + 1} / ${modalGalleryPhotos.length}`;
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const lb = document.getElementById('photo-lightbox');
+      if (!lb || lb.classList.contains('hidden')) return;
+      if (e.key === 'Escape') closePhotoLightbox();
+      else if (e.key === 'ArrowLeft') stepLightboxPhoto(-1);
+      else if (e.key === 'ArrowRight') stepLightboxPhoto(1);
+    });
+
+    function openTransitModal(blockIdx) {
+      const b = currentDayTransitBlocks[blockIdx];
+      if (!b) return;
+      const guide = PORT_TRANSIT_GUIDES[b.dayId] || {
+        city: 'Port',
+        howToBook: 'Use official metered taxis at the port rank or local public transit apps.',
+        safety: 'Keep belongings zipped and allow a 60-minute buffer before All-Aboard.'
+      };
+      const travelMode = b.transit.mode === 'walk' ? 'walking' : (b.transit.mode === 'taxi' ? 'driving' : 'transit');
+      const gmapsDirUrl = `https://www.google.com/maps/dir/?api=1&origin=${b.fromCoords[0]},${b.fromCoords[1]}&destination=${b.toCoords[0]},${b.toCoords[1]}&travelmode=${travelMode}`;
+
+      document.getElementById('transit-modal-content').innerHTML = `
+        <div class="px-5 py-4 bg-navy text-white flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[11px] uppercase tracking-wider text-slate-300 font-semibold">${guide.city} Transit &amp; Safety Guide</div>
+            <h3 class="font-serif text-lg font-bold leading-snug mt-0.5">${b.fromName} → ${b.toName}</h3>
+            <div class="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-200">
+              <span>${b.transit.icon} ${b.transit.modeName}</span>
+              <span>·</span>
+              <span>~${b.transit.short}</span>
+              <span>·</span>
+              <span class="font-bold text-white">${b.transit.costLabel}</span>
+            </div>
+          </div>
+          <button onclick="closeTransitModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+        </div>
+
+        <div class="p-5 space-y-4 text-sm">
+          <div class="bg-alabaster rounded-xl p-4 border border-slate-200">
+            <div class="text-xs font-bold uppercase tracking-wider text-navy mb-1">How to Call a Taxi / Book Transit (2026)</div>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${guide.howToBook}</p>
+          </div>
+
+          <div class="bg-amber-50/70 rounded-xl p-4 border border-amber-200/80">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-900 mb-1">Solo Female &amp; Practical Safety Tips</div>
+            <p class="text-xs sm:text-sm text-amber-950/90 leading-relaxed">${guide.safety}</p>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-1">
+            <a href="${gmapsDirUrl}" target="_blank" rel="noopener noreferrer"
+              class="flex-1 text-center px-4 py-2.5 rounded-lg bg-terracotta hover:bg-terracotta-dark text-white text-xs sm:text-sm font-semibold transition">
+              Open Live Directions on Google Maps ↗
+            </a>
+            <button onclick="closeTransitModal()" class="px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs sm:text-sm font-semibold transition">
+              Close
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById('transit-modal').classList.remove('hidden');
+    }
+
+    function closeTransitModal() {
+      document.getElementById('transit-modal').classList.add('hidden');
+    }
+
+    function renderModalContent(day, stop, isAdded) {
+      const addressText = stop.address || `${stop.name}, ${day.shortName}`;
+      const gmapsSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.name + ', ' + addressText)}`;
+
+      document.getElementById('detail-modal-content').innerHTML = `
+        <!-- Interactive Multi-Photo Gallery (Unclipped object-contain + Fullscreen) -->
+        <div class="relative h-64 sm:h-72 bg-[#0f172a] flex items-center justify-center">
+          <img id="modal-hero-img" src="${modalGalleryPhotos[0]}" alt="${stop.name}" onerror="handleImgError(this)"
+            onclick="openPhotoLightbox()"
+            class="w-full h-full object-contain cursor-zoom-in" title="Click for Fullscreen" />
+          <button onclick="openPhotoLightbox()" class="absolute top-3 right-14 px-2.5 h-9 rounded-full bg-slate-900/80 hover:bg-slate-900 text-white text-xs font-semibold shadow border border-white/20 flex items-center gap-1 transition" title="View Fullscreen">
+            <span>⛶</span><span>Fullscreen</span>
+          </button>
+          <button onclick="closeDetailModal()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/95 hover:bg-white text-slate-800 font-bold shadow flex items-center justify-center">✕</button>
+          <button onclick="setModalPhoto(modalGalleryIdx - 1)" class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-navy font-bold shadow flex items-center justify-center">‹</button>
+          <button onclick="setModalPhoto(modalGalleryIdx + 1)" class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-navy font-bold shadow flex items-center justify-center">›</button>
+          <span id="modal-photo-counter" class="absolute bottom-3 right-3 bg-slate-900/75 text-white text-xs font-semibold px-2.5 py-1 rounded-full">
+            1 / ${modalGalleryPhotos.length}
+          </span>
+        </div>
+
+        <!-- Thumbnail Strip -->
+        <div id="modal-thumb-strip" class="px-6 pt-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
+          ${modalGalleryPhotos.map((url, i) => `
+            <button onclick="setModalPhoto(${i})" class="w-16 h-11 rounded-md overflow-hidden border-2 shrink-0 transition ${i === 0 ? 'border-terracotta' : 'border-slate-200 hover:border-navy'}">
+              <img src="${url}" alt="${stop.name}" onerror="handleImgError(this)" class="w-full h-full object-cover" />
+            </button>
+          `).join('')}
+        </div>
+
+        <!-- Body -->
+        <div class="p-6 space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold text-terracotta">${day.shortName} · ${stop.category} · ${stop.overlapType === 'fixed' ? 'Fixed Time' : 'Flexible / Overlappable'}</div>
+              <h2 class="font-serif text-2xl font-bold text-navy mt-0.5">${stop.name}</h2>
+              <div class="text-xs text-slate-500 mt-1 font-medium">${stop.durationMin} min · ${stop.priceEur === 0 ? 'Free' : '€' + stop.priceEur} · ${stop.bestTimeLabel}</div>
+            </div>
+            <button onclick="toggleStop('${day.id}', '${stop.id}'); openDetailModal('${day.id}', '${stop.id}');"
+              class="px-4 py-2 rounded-lg text-xs font-semibold transition ${
+                isAdded ? 'bg-terracotta text-white hover:bg-terracotta-dark' : 'bg-navy text-white hover:bg-navy-dark'
+              }">
+              ${isAdded ? '✓ In Your Day' : '+ Add to Day'}
+            </button>
+          </div>
+
+          <!-- Location & Exact Street Address + Google Maps Link -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-xl px-4 py-3 border border-slate-200 text-xs">
+            <div class="flex items-start gap-2 min-w-0">
+              <span class="shrink-0">📍</span>
+              <span class="text-slate-700 font-medium">${addressText}</span>
+            </div>
+            <a href="${gmapsSearchUrl}" target="_blank" rel="noopener noreferrer"
+              class="text-navy hover:text-terracotta font-semibold underline underline-offset-2 shrink-0">
+              View on Google Maps ↗
+            </a>
+          </div>
+
+          <p class="text-sm text-slate-600 leading-relaxed">${stop.summary}</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-alabaster rounded-xl p-4 border border-slate-200 text-xs">
+            <div>
+              <div class="font-bold text-navy mb-1">Solo Female Safety (${stop.soloRating}/5)</div>
+              <p class="text-slate-600 leading-relaxed">${stop.soloTip}</p>
+            </div>
+            <div>
+              <div class="font-bold text-navy mb-1">English Ease (${stop.englishRating}/5)</div>
+              <p class="text-slate-600 leading-relaxed">${stop.dayOfWeekNote}</p>
+            </div>
+          </div>
+
+          ${stop.links && stop.links.length ? `
+            <div class="flex flex-wrap items-center gap-2.5 pt-1">
+              ${stop.links.map(l => `
+                <a href="${l.url}" target="_blank" rel="noopener noreferrer"
+                  class="px-3.5 py-2 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 ${
+                    l.sourceType === 'Viator'
+                      ? 'bg-terracotta hover:bg-terracotta-dark text-white'
+                      : l.sourceType === 'Reddit'
+                        ? 'bg-orange-50 border border-orange-200 text-orange-800 hover:bg-orange-100'
+                        : 'border border-slate-300 text-navy hover:bg-alabaster'
+                  }">
+                  <span>${l.label}</span>
+                  <span class="opacity-70">(${l.sourceType}) ↗</span>
+                </a>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 9. INTERACTIONS & HIGH-CONTRAST PRINT VIEW
+    // =========================================================================
+    function selectTab(tabId) {
+      state.activeTab = tabId;
+      state.portSubTab = 'stops';
+      saveState();
+      renderAll();
+      setTimeout(() => { if (map) map.invalidateSize(); }, 100);
+    }
+
+    function setPortSubTab(sub) {
+      state.portSubTab = sub;
+      renderRightColumn();
+    }
+
+    function toggleStop(dayId, stopId) {
+      const list = state.selections[dayId] || [];
+      const idx = list.indexOf(stopId);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(stopId);
+      state.selections[dayId] = list;
+      saveState();
+      renderAll();
+    }
+
+    function toggleRecommendedOrder() {
+      state.recommendedOrder = document.getElementById('recommended-toggle').checked;
+      saveState();
+      renderLeftColumn();
+      renderMap();
+    }
+
+    function moveStop(dayId, index, delta) {
+      const list = state.selections[dayId] || [];
+      const target = index + delta;
+      if (target < 0 || target >= list.length) return;
+      [list[index], list[target]] = [list[target], list[index]];
+      state.selections[dayId] = list;
+      saveState();
+      renderLeftColumn();
+      renderMap();
+    }
+
+    function openPrintModal() {
+      let grandTotal = 0;
+      const html = CRUISE_DAYS.map(day => {
+        if (!day.isPort) {
+          return `
+            <div class="border-l-2 border-slate-300 pl-4 py-1">
+              <div class="text-xs font-semibold text-slate-400">${day.dateLabel} · ${day.portHours}</div>
+              <h3 class="font-serif text-base font-bold text-slate-700">${day.title}</h3>
+              <p class="text-xs text-slate-400">No city exploration scheduled.</p>
+            </div>
+          `;
+        }
+        const { blocks, stops } = buildCalendarSchedule(day);
+        const dayTotal = stops.reduce((s, x) => s + x.priceEur, 0);
+        grandTotal += dayTotal;
+
+        return `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+              <div>
+                <div class="text-xs font-semibold text-terracotta">${day.dateLabel} · Port ${day.portHours}</div>
+                <h3 class="font-serif text-lg font-bold text-navy">${day.title}</h3>
+              </div>
+              <span class="text-sm font-bold text-navy">€${dayTotal}</span>
+            </div>
+            <div class="space-y-1.5">
+              ${blocks.map(b => {
+                const timeStr = `${formatMinToTime(b.start)}–${formatMinToTime(b.end)}`;
+                if (b.type === 'stop') {
+                  // Major event: bold, high-contrast, terracotta/navy accent bar
+                  return `
+                    <div class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-white border border-slate-200 border-l-4 border-l-terracotta">
+                      <div class="flex items-baseline gap-3 min-w-0">
+                        <span class="text-xs font-bold text-navy w-24 shrink-0">${timeStr}</span>
+                        <div class="min-w-0">
+                          <div class="text-sm font-bold text-slate-900">${b.index + 1}. ${b.title}</div>
+                          <div class="text-xs text-slate-500">${b.stop.category} · ${b.stop.overlapType === 'fixed' ? 'Fixed Time' : 'Flexible'}</div>
+                        </div>
+                      </div>
+                      <span class="text-xs font-bold text-navy shrink-0">${b.stop.priceEur === 0 ? 'Free' : '€' + b.stop.priceEur}</span>
+                    </div>
+                  `;
+                }
+                // Transit, disembarkation, return, buffer: muted lighter color so major events stand out
+                return `
+                  <div class="flex items-center gap-3 px-2.5 py-1.5 rounded bg-[#f8fafc] border border-dashed border-slate-200 text-[#94a3b8] text-xs">
+                    <span class="w-24 shrink-0 font-medium">${timeStr}</span>
+                    <span>${b.title} <span class="opacity-80">· ${b.sub}</span></span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('print-modal-body').innerHTML = `
+        <div class="bg-alabaster rounded-xl p-4 border border-slate-200 flex items-center justify-between">
+          <div>
+            <div class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Total Estimated Excursion Budget</div>
+            <div class="text-2xl font-bold text-navy">€${grandTotal.toLocaleString()}</div>
+          </div>
+          <div class="text-xs text-slate-500 max-w-xs text-right">
+            Major stops are highlighted boldly; transit &amp; port buffers are muted for quick scanning.
+          </div>
+        </div>
+        <div class="space-y-6">${html}</div>
+      `;
+      document.getElementById('print-modal').classList.remove('hidden');
+    }
+
+    function closePrintModal() {
+      document.getElementById('print-modal').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
